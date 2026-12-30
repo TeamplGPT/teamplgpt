@@ -11,6 +11,7 @@
 const { resolveDateParam } = require("../_shared/dateResolver");
 const { resolveYearPeriod } = require("../_shared/periodResolver");
 const { OTHER_EMPLOYEE_REFUSAL, isBlockedQueryType } = require("../_shared/otherEmployee");
+const { resolveTarget, teamMemberMarker, describeTarget, TEAM_QUERY_TYPES } = require("../_shared/teamMember");
 const { periodProblem, UNRESOLVED_DATE } = require("../_shared/periodCheck");
 const { resolveDateRange, inRange, monthsOf, topicParticle } = require("../_shared/dateRange");
 const { prepareAttendanceTable, DAY_TABLE_LINE, ISSUE_SUMMARY_LINE } = require("../_shared/attendanceDisplay");
@@ -168,10 +169,37 @@ const COLUMNS_BY_QT = {
 module.exports.COLUMNS_BY_QT = COLUMNS_BY_QT;
 
 module.exports.runtime = {
-  handler: async function ({ query_type, year_month, date }) {
+  handler: async function ({ query_type, year_month, date, target_name, target_position, target_org }) {
+    // 다른 직원 정보 조회는 HR 호출 없이 거절(specs/016) — 잘못된 값 안내보다 먼저
+    if (isBlockedQueryType("hr-attendance", query_type)) return OTHER_EMPLOYEE_REFUSAL;
+    // 조직원 조회(specs/025) — 대상은 이름(+직위·소속)뿐. 형식이 틀리면 HR 호출 없이 거절.
+    // 요청 전용 맥락(Object.create)에만 조직원 표시를 단다 — 원래 this(공유될 수 있음)는 바꾸지 않는다.
+    // 실제 내부 ID로 바꾸는 일과 팀장 판정은 브리지가 5240 세션 기준으로 한다(서버 폴백은 거절).
+    const resolved = resolveTarget({ target_name, target_position, target_org });
+    if (!resolved.ok) return OTHER_EMPLOYEE_REFUSAL;
+    const { target } = resolved;
+    if (!target) return runAttendance(this, { query_type, year_month, date });
+    // 팀원은 근태·휴가 8종만(specs/026 — 항목별 최종 허용은 브리지가 5240 메뉴 권한으로 판정)
+    if (!TEAM_QUERY_TYPES.includes(query_type)) return OTHER_EMPLOYEE_REFUSAL;
+    const teamState = { blocked: null };
+    const ctx = Object.assign(Object.create(this), { staffMarker: teamMemberMarker(target, query_type), teamState });
+    // 연장근무 한도(overtime_limit)는 한도 질문이라 날짜별 내역을 부르지 않는다. overtime은 내역도 요청하고,
+    // 월간연장근무현황 메뉴가 없으면 브리지가 item denied → 한도·사용·잔여만(specs/026 D8)
+    const limitOnly = query_type === "overtime_limit";
+    const out = await runAttendance(ctx, { query_type, year_month, date, limitOnly });
+    // 조회 중 하나라도 팀원 판정에서 거절·되묻기로 끝났으면 그 문구만(실패를 "—" 표로 그리는 모듈이 있음)
+    return teamState.blocked || withTargetLine(out, target);
+  },
+};
+
+// 조직원 조회 결과의 첫 줄 — 누구의 정보인지(내부 ID·사번 없음). 거절·오류 안내(> ⚠️)에는 붙이지 않는다
+function withTargetLine(out, target) {
+  if (typeof out !== "string" || out.startsWith("> ⚠️")) return out;
+  return afterTitle(out, `> 조회 대상: ${describeTarget(target)}`);
+}
+
+async function runAttendance(ctx, { query_type, year_month, date, limitOnly = false }) {
     try {
-      // 다른 직원 정보 조회는 HR 호출 없이 거절(specs/016) — 잘못된 값 안내보다 먼저
-      if (isBlockedQueryType("hr-attendance", query_type)) return OTHER_EMPLOYEE_REFUSAL;
       // 자기 키만 인정 — "constructor"·"__proto__" 같은 프로토타입 키 우회 차단(코드 리뷰 H1)
       if (typeof query_type !== "string" || !Object.hasOwn(ENDPOINT_MAP, query_type)) {
         const types = Object.keys(ENDPOINT_MAP).join(", ");
@@ -190,18 +218,18 @@ module.exports.runtime = {
 
       // 월 근무시간 — 대상은 본인 마커 고정(모듈 내부), 값이 숫자로 읽히지 않으면 "—"(0으로 채우지 않음)
       if (spec.custom === "workHours") {
-        this.introspect(`${label} 조회 중...`);
+        ctx.introspect(`${label} 조회 중...`);
         return await runWorkHours(planWorkHours(year_month), (req) =>
-          hrFetch(this, { ...req, gate: false })
+          hrFetch(ctx, { ...req, gate: false })
         );
       }
 
       // 연장근무 — 대상은 본인 마커 고정(모듈 내부), 응답이 본인 1행이 아니면 결과를 쓰지 않는다
       if (spec.custom === "overtimeStatus") {
-        this.introspect(`${label} 조회 중...`);
+        ctx.introspect(`${label} 조회 중...`);
         // 하루·주면 한도 표는 범위 끝(오늘 이후면 오늘)이 속한 달, 내역만 그 범위(specs/020)
         const plan = planOvertime(range ? rangeBaseYmd(range).slice(0, 6) : year_month);
-        return await runOvertime(plan, (req) => hrFetch(this, { ...req, gate: false }), { range });
+        return await runOvertime(plan, (req) => hrFetch(ctx, { ...req, gate: false }), { range, limitOnly });
       }
 
       const form = {};
@@ -242,7 +270,7 @@ module.exports.runtime = {
         // 교정한다(specs/015). 연도 표현이 아니면 기존 그대로 ym 앞 4자리.
         const y =
           resolveYearPeriod(year_month, { kind: "schedule" })?.year ?? ym.slice(0, 4);
-        form.wkareaCd = String(this.runtimeArgs["HR_WKAREA_CD"] || "1000").trim();
+        form.wkareaCd = String(ctx.runtimeArgs["HR_WKAREA_CD"] || "1000").trim();
         form.searchLeavCd = "";
         form.gubun = "A";
         form.activeTab = "0";
@@ -268,9 +296,9 @@ module.exports.runtime = {
       }
 
       if (range && query_type === "work_calendar") {
-        return await runCalendarRange(this, { spec, label, form, range });
+        return await runCalendarRange(ctx, { spec, label, form, range });
       }
-      if (range) return await runRangeQuery(this, { query_type, spec, label, form, range });
+      if (range) return await runRangeQuery(ctx, { query_type, spec, label, form, range });
 
       // 연도 단위 질의(specs/015) — 연도 표현이 아니면 null이라 아래 기존 경로를 그대로 탄다.
       const yearMode = YEAR_MODE[query_type];
@@ -278,16 +306,15 @@ module.exports.runtime = {
         ? resolveYearPeriod(year_month, { kind: yearMode.kind })
         : null;
       if (yearPeriod) {
-        return await runYearQuery(this, { query_type, spec, label, form, yearPeriod });
+        return await runYearQuery(ctx, { query_type, spec, label, form, yearPeriod });
       }
 
-      return await runMonthQuery(this, { query_type, spec, label, form, ym, year_month });
+      return await runMonthQuery(ctx, { query_type, spec, label, form, ym, year_month });
     } catch (e) {
-      this.logger("Error in hr-attendance", e.message);
+      ctx.logger("Error in hr-attendance", e.message);
       return `> ⚠️ 근태 조회 중 오류가 발생했습니다: ${e.message}`;
     }
-  },
-};
+}
 
 // ─── 연도 단위 질의 (specs/015) ───────────────────────────────────────────────
 
@@ -451,7 +478,15 @@ async function monthHoursBlock(ctx, year_month, ym) {
   try {
     const plan = planWorkHours(year_month);
     if (planYm(plan) !== ym) return "";
-    return await workHoursBlock(plan, (req) => hrFetch(ctx, { ...req, gate: false }));
+    // 조직원 조회에서 월별근무시간현황 메뉴가 없으면(브리지 item denied) 근무시간 부분만 뺀다(specs/026)
+    let itemDenied = false;
+    const block = await workHoursBlock(plan, (req) =>
+      hrFetch(ctx, { ...req, gate: false }).then((res) => {
+        if (res && res.itemDenied) itemDenied = true;
+        return res;
+      })
+    );
+    return itemDenied ? "" : block;
   } catch (e) {
     ctx.logger?.("hr-attendance work hours block skipped", e.message);
     return "";

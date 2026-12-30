@@ -1,6 +1,6 @@
 # HR Skill `plugin.json` description 작성 표준
 
-**버전** v1.12 (2026-11-18) · **상태** 영구 convention (archive 대상 아님)
+**버전** v1.14 (2026-12-31) · **상태** 영구 convention (archive 대상 아님)
 
 > **v1.4 (2026-09-08): P0-2/P1-1 재설계 반영 — v1.3은 2026-08-10 시점 역추출로 현행과 불일치.**
 > 2026-09-03~04에 HR skill 7종의 description이 "키워드 매핑표 + `[CRITICAL]` 반복" 방식에서 "정체성 / 의도 서술 / 경계" 구조로 전면 재작성됐고, 모든 skill에 공통인 지시(본인 기준·즉시 호출·기간 되묻기 금지·year_month 형식·required 필수·코드성 인자 선행 조회)는 description 밖 시스템 프롬프트 가드 `hrSkillChatGuard()`로 이관됐다. v1.4는 그 결과물인 실물 `plugin.json` 7종, `server/utils/chats/index.js`의 가드, `server/evals/hr-routing/` 평가 하네스에서 다시 역추출한 것이다.
@@ -199,6 +199,16 @@ enum이 하나뿐인 skill(`hr-certificate`, `hr-welfare`).
 
 "사용자에게 되묻지 말라·추측하지 말라"는 L2 6항이 담당하므로 반복하지 않는다.
 
+### §5.3a 조회 대상 파라미터 (v1.13, specs/025 · v1.14, specs/026)
+
+`target_name`·`target_position`·`target_org`(hr-attendance만). 주기·코드성 파라미터가 아니므로 T-A/T-B 템플릿·`[CRITICAL]`을 쓰지 않는다. 세 가지를 쓴다.
+
+1. 언제 넣는지 — 사용자가 **이름으로 지칭한 다른 직원 한 명**의 근태·휴가(연차·휴가 잔여와 사용내역, 출퇴근, 근무현황, 근무시간, 근무일정, 연장근무 — hr-attendance 8종)를 물을 때만. 항목별 허용은 5240 부서장 근태 메뉴 권한으로 시스템(브리지)이 정한다(specs/026). 본인 질문·호칭('팀장님')·여러 사람이면 넣지 않는다.
+2. 무엇을 넣는지 — 발화의 이름 그대로(호칭·직위 없이). 직위·소속은 사용자가 말했을 때만. 사번·내부 ID 추측 금지.
+3. 권한 — 모델이 판단하지 않는다. 시스템(브리지, 5240 세션 기준)이 확인하고 거절 문구를 결과로 준다.
+
+다른 HR skill에는 이 파라미터를 넣지 않는다. 엉뚱한 skill에 `target_name`이 붙어 와도 서버 가드(`server/utils/hrTargetGuard.js`)가 실행 전에 거절한다.
+
 ### §5.4 Location D — examples
 
 - 모든 query_type 값에 최소 1건. 정규형 발화로 쓴다(우회 표현은 Location A ②가 맡는다).
@@ -224,8 +234,8 @@ enum이 하나뿐인 skill(`hr-certificate`, `hr-welfare`).
 
 | skill | ver | query_type 수 | 주기 파라미터 | 코드성 파라미터 | required | examples | B 형태 | 폴백 값 | 경계 위임처 |
 |---|---|---|---|---|---|---|---|---|---|
-| `hr-attendance` | 2.1.0 | 8 | `year_month`, `date` | — | `query_type` | 21 | 다값형 | `annual_leave_balance` | hr-approval, hr-salary, (다른 직원 근태 미제공) |
-| `hr-personnel` | 2.4.0 | 11 | `year_month`, `date` | `org_cd` | `query_type` | 17 | 다값형 | `profile` | hr-year-end-tax, hr-approval, (다른 직원 개인 정보 미제공) |
+| `hr-attendance` | 2.1.0 | 8 | `year_month`, `date` | — (조회 대상 `target_name`·`target_position`·`target_org`, §5.3a) | `query_type` | 21 | 다값형 | `annual_leave_balance` | hr-approval, hr-salary, (여러 사람 일괄 미제공 — 이름으로 지칭한 한 명은 `target_name`) |
+| `hr-personnel` | 2.4.0 | 11 | `year_month`, `date` | `org_cd` | `query_type` | 17 | 다값형 | `profile` | hr-year-end-tax, hr-approval, hr-attendance(다른 직원 한 명의 근태·휴가), (다른 직원 생일·연락처 미제공) |
 | `hr-salary` | 2.2.0 | 6 | `year_month` | `pay_item` | `query_type` | 8 | 선행 조회 의존형 | (2단계 규칙) | hr-year-end-tax |
 | `hr-year-end-tax` | 2.1.0 | 9 | `cal_yy` | — | `query_type` | 12 | 다값형 | `summary` | hr-salary |
 | `hr-approval` | 1.0.0 | 1 | `year_month` | — | `query_type` | 3 | 단일값형(`drafted`) | — | hr-personnel(pending_approval_count), hr-attendance, (남이 올린 문서 미제공) |
@@ -310,6 +320,30 @@ v1.4 작성 시점에 확인된 코드-문서 불일치. 고칠 때 이 문서�
 ---
 
 ## 변경 이력
+
+### v1.13 → v1.14 (2026-12-31, specs/026-team-leader-menu-items)
+
+| 항목 | v1.13 | v1.14 |
+|---|---|---|
+| 조직원 조회 허용 항목(L1 전체) | 연차·휴가 잔여, 연장근무 한도·사용·잔여(5240 홈 팀장 화면) | 근태·휴가 8종 — 항목별 허용은 5240 부서장 근태 메뉴 권한으로 브리지가 판정 |
+| L2 10항 거절 예시 | '김기현 급여', '김기현 출퇴근 기록', '팀장님 연차' | '김기현 급여', '김기현 인사카드', '팀장님 연차' — 허용 질문이 된 출퇴근을 거절 예시에서 뺌(교훈 1) |
+| 거절 tool "같은 사람이라도" | 출퇴근·근무시간·…·급여·인사카드 | 근태·휴가 밖의 정보(급여·인사카드·연말정산·증명서·소속 등) |
+| `target_name` 사용 범위 | `annual_leave_balance`·`overtime`·`overtime_limit` | 근태·휴가 질문 전반(연말정산·급여·인사카드·결재면 호출 금지 유지) |
+| 교훈 4 보강 | 원 시스템 팀장 화면 항목으로 맞춘다 | 원 시스템의 "화면"은 홈만이 아니다 — 권한그룹별 메뉴까지 본다. 메뉴 권한을 따를 때는 원 시스템이 메뉴 보유를 서버에서 검사하는지 먼저 확인한다(5240은 검사하지 않음 — 챗봇이 세션 기준으로 확인) |
+
+### v1.12 → v1.13 (2026-12-30, specs/025-team-leader-permission)
+
+| 항목 | v1.12 | v1.13 |
+|---|---|---|
+| `hr-attendance` A 정체성·경계 | "본인의 근태" / "다른 직원의 근태는 제공하지 않습니다" | "본인, 또는 이름으로 지정한 직원 한 명(target_name — 권한은 시스템이 확인)" / 여러 사람 일괄만 미제공, 이름으로 지칭한 한 명은 target_name으로 호출 |
+| `hr-attendance` 파라미터 | — | `target_name`·`target_position`·`target_org` 추가(§5.3a) |
+| `hr-personnel` A 경계 | "다른 직원의 생일·연락처·근태 등" 미제공 | "생일·연락처 등" 미제공 + 연차·휴가 잔여·연장근무는 hr-attendance(target_name)로 위임 — "근태"가 남아 있으면 모델이 근태 질문까지 거절함(E2E TL-03·05·07) |
+| L2 시스템 지시 | 10항 = 다른 직원 정보 거절(예시 '김기현 연차') | 10항 앞에 예외(이름으로 지칭한 한 명의 연차·휴가 잔여·연장근무 → hr-attendance target_name) + 거절 예시를 '김기현 급여'로. **1항·[ORDER]는 그대로** |
+| 거절 tool 설명 | 다른 직원이면 이 tool | + 예외는 연차·휴가 잔여·연장근무(5240 팀장 화면 항목) 하나뿐, 같은 사람의 출퇴근·근무시간·휴가 사용내역·급여·인사카드·연말정산·증명서·소속은 반드시 이 tool, 본인 질문에 처리자·결재자가 언급만 되면 본인 조회 |
+| 교훈 1 | — | 거절 예시와 허용 예시가 같은 문장 형태면(예: '김기현 연차') 예시가 규칙을 이긴다 |
+| 교훈 2 | — | 시스템 지시(L2)는 최소 변경이 안정적이다. 10·11항으로 나누거나 1항·[ORDER]에도 예외를 넣으면 @agent E2E는 21/21이었지만 무관한 라우팅이 흔들렸다(휴가 사유→결재 att-lr-03 5/5→1/5, 본인 신청서 과거절). 파일별로 HEAD를 끼워 넣어 원인 파일을 찾는다(5회 반복 측정) |
+| 교훈 3 | — | 운영 위젯(채팅 경로)의 주된 제어점은 거절 tool 설명이다. 예외만 쓰면 이름이 나온 질문 전반에서 거절 tool을 덜 써 "○○ 급여"에 본인 급여 조회를 부른다 — "같은 사람이라도 그 밖의 정보는 반드시 이 tool"을 같이 쓴다 |
+| 교훈 4 | — | 팀장 조회 항목은 원 시스템(5240) 팀장 화면이 보여 주는 항목으로 맞춘다 — 원 시스템이 팀장에게 안 보여 주는 정보(휴가 사유·출퇴근)를 챗봇이 보여 주면 권한 확대다 |
 
 ### v1.11 → v1.12 (2026-11-18)
 

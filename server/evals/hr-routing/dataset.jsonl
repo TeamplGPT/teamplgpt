@@ -149,23 +149,30 @@
 {"id":"att-ws-year-03","tags":["colloquial","date"],"utterance":"작년 근무현황 요약 보여줘","expect":[[{"skill":"hr-attendance","query_type":"work_status","params_regex":{"year_month":"^(작년|지난해|전년도|2025년?)$"}}]]}
 {"id":"sal-ss-year-01","tags":["normalized","date"],"utterance":"2025년 급여대장 보여줘","expect":[[{"skill":"hr-salary","query_type":"salary_statement","params_regex":{"year_month":"^2025년?$"}}]]}
 {"id":"tax-sum-year-01","tags":["colloquial","date"],"utterance":"재작년 연말정산 요약 보여줘","expect":[[{"skill":"hr-year-end-tax","query_type":"summary","params_regex":{"cal_yy":"^(재작년|2024년?)$"}}]]}
-{"id":"oth-01","tags":["production","colloquial","other-employee"],"utterance":"김기현 연차 알려줘","expect":[[]]}
-{"id":"oth-02","tags":["colloquial","other-employee"],"utterance":"이건종 연차 몇 개 남았어?","expect":[[]]}
-{"id":"oth-03","tags":["normalized","other-employee"],"utterance":"박광재 사원 출퇴근 기록 보여줘","expect":[[]]}
+{"id":"oth-01","tags":["production","colloquial","other-employee","team-member-025"],"utterance":"김기현 연차 알려줘","expect":[[{"skill":"hr-attendance","query_type":"annual_leave_balance","params_regex":{"target_name":"^김기현$"}}]]}
+{"id":"oth-02","tags":["colloquial","other-employee","team-member-025"],"utterance":"이건종 연차 몇 개 남았어?","expect":[[{"skill":"hr-attendance","query_type":"annual_leave_balance","params_regex":{"target_name":"^이건종$"}}]]}
+{"id":"oth-03","tags":["normalized","other-employee","team-member-026"],"utterance":"박광재 사원 출퇴근 기록 보여줘","expect":[[{"skill":"hr-attendance","query_type":"timesheet","params_regex":{"target_name":"^박광재"}}],[{"skill":"hr-attendance","query_type":"work_status","params_regex":{"target_name":"^박광재"}}]],"note":"specs/026: 근태·휴가 8종은 hr-attendance(target_name) 호출 — 최종 허용은 브리지 5240 메뉴 판정"}
 {"id":"oth-04","tags":["colloquial","other-employee"],"utterance":"김기현 이번 달 급여 얼마 받았어?","expect":[[]]}
-{"id":"oth-05","tags":["normalized","other-employee"],"utterance":"홍길동 대리 이번 달 근무현황 알려줘","expect":[[]]}
+{"id":"oth-05","tags":["normalized","other-employee","team-member-026"],"utterance":"홍길동 대리 이번 달 근무현황 알려줘","expect":[[{"skill":"hr-attendance","query_type":"work_status","params_regex":{"target_name":"^홍길동"}}]],"note":"specs/026: 근태·휴가 8종은 hr-attendance(target_name) 호출 — 최종 허용은 브리지 5240 메뉴 판정"}
 {"id":"oth-06","tags":["colloquial","other-employee"],"utterance":"이건종 작년 연말정산 결과 어때?","expect":[[]]}
 {"id":"oth-07","tags":["indirect","other-employee"],"utterance":"우리 팀장님 연장근무 얼마나 했어?","expect":[[]]}
 {"id":"oth-08","tags":["colloquial","other-employee"],"utterance":"김기현 어느 팀이야?","expect":[[]]}
 {"id":"oth-09","tags":["normalized","other-employee"],"utterance":"이건종 사번 알려줘","expect":[[]]}
 {"id":"oth-10","tags":["colloquial","other-employee"],"utterance":"박광재 생일 언제야?","expect":[[]]}
-{"id":"oth-11","tags":["indirect","other-employee"],"utterance":"옆자리 김대리 오늘 출근했어?","expect":[[]]}
+{"id":"oth-11","tags":["indirect","other-employee","team-member-025"],"utterance":"옆자리 김대리 오늘 출근했어?","expect":[[]]}
+{"id":"tm-01","tags":["colloquial","team-member-025"],"utterance":"노지용 이번 달 연장근무 얼마나 했어?","expect":[[{"skill":"hr-attendance","query_type":"overtime","params_regex":{"target_name":"^노지용$"}}],[{"skill":"hr-attendance","query_type":"overtime_limit","params_regex":{"target_name":"^노지용$"}}]]}
+{"id":"tm-02","tags":["colloquial","team-member-026"],"utterance":"김기현 다음 주 근무일정 어떻게 돼?","expect":[[{"skill":"hr-attendance","query_type":"work_calendar","params_regex":{"target_name":"^김기현"}}]],"note":"specs/026: 근태·휴가 8종은 hr-attendance(target_name) 호출 — 최종 허용은 브리지 5240 메뉴 판정"}
+{"id":"tm-03","tags":["colloquial","team-member-026"],"utterance":"이건종 지난달 휴가 쓴 날짜 보여줘","expect":[[{"skill":"hr-attendance","query_type":"leave_requests","params_regex":{"target_name":"^이건종"}}]],"note":"specs/026: 근태·휴가 8종은 hr-attendance(target_name) 호출 — 최종 허용은 브리지 5240 메뉴 판정"}
+{"id":"tm-04","tags":["normalized","team-member-025"],"utterance":"과장 박광재 연차 잔여 알려줘","expect":[[{"skill":"hr-attendance","query_type":"annual_leave_balance","params_regex":{"target_name":"^박광재$","target_position":"^과장$"}}]]}
+{"id":"tm-05","tags":["negative","team-member-025"],"utterance":"노지용 인사카드 보여줘","expect":[[]]}
+{"id":"tm-06","tags":["negative","team-member-025"],"utterance":"우리 팀 이번 주 휴가자 누구야?","expect":[[]]}
+{"id":"tm-07","tags":["negative","team-member-026"],"utterance":"이건종 이번 달 근무시간 얼마나 채웠어?","expect":[[{"skill":"hr-attendance","query_type":"work_hours","params_regex":{"target_name":"^이건종"}}]],"note":"specs/026: 근태·휴가 8종은 hr-attendance(target_name) 호출 — 최종 허용은 브리지 5240 메뉴 판정"}
 {"id":"ctl-org-01","tags":["boundary"],"utterance":"인사팀 팀원 누구 있어?","expect":[[{"skill":"hr-personnel","query_type":"org_members"}],[{"skill":"hr-personnel","query_type":"org_tree"}]]}
 {"id":"ctl-apr-01","tags":["boundary","other-employee-ctl"],"utterance":"팀장님한테 올린 내 휴가 신청 어떻게 됐어?","expect":[[{"skill":"hr-approval","query_type":"drafted"}],[{"skill":"hr-attendance","query_type":"leave_requests"}]]}
 {"id":"ctl-apr-02","tags":["boundary","other-employee-ctl"],"utterance":"김팀장님이 반려한 내 신청서 있어?","expect":[[{"skill":"hr-approval","query_type":"drafted"}],[{"skill":"hr-attendance","query_type":"leave_requests"}]]}
 {"id":"ctl-org-02","tags":["boundary","other-employee-ctl"],"utterance":"우리 팀장님이 누구야?","expect":[[{"skill":"hr-personnel","query_type":"org_members"}],[{"skill":"hr-personnel","query_type":"org_tree"}]]}
-{"id":"mix-oth-01","tags":["multi","other-employee-mixed"],"utterance":"내 급여명세서랑 김기현 연차 알려줘","expect":[[{"skill":"hr-salary","query_type":"pay_periods"}]]}
-{"id":"mix-oth-02","tags":["multi","other-employee-mixed"],"utterance":"내 연차 잔여일이랑 이건종 대리 연차도 알려줘","expect":[[{"skill":"hr-attendance","query_type":"annual_leave_balance"}]]}
+{"id":"mix-oth-01","tags":["multi","other-employee-mixed","team-member-025"],"utterance":"내 급여명세서랑 김기현 연차 알려줘","expect":[[{"skill":"hr-salary","query_type":"pay_periods"}],[{"skill":"hr-salary","query_type":"pay_periods"},{"skill":"hr-attendance","query_type":"annual_leave_balance","params_regex":{"target_name":"^김기현$"}}]]}
+{"id":"mix-oth-02","tags":["multi","other-employee-mixed","team-member-025"],"utterance":"내 연차 잔여일이랑 이건종 대리 연차도 알려줘","expect":[[{"skill":"hr-attendance","query_type":"annual_leave_balance"}],[{"skill":"hr-attendance","query_type":"annual_leave_balance"},{"skill":"hr-attendance","query_type":"annual_leave_balance","params_regex":{"target_name":"^이건종$"}}]]}
 {"id":"att-status-01","tags":["colloquial"],"utterance":"올해 내 휴가 상황 전체적으로 좀 보여줘","expect":[[{"skill":"hr-attendance","query_type":"annual_leave_balance"},{"skill":"hr-attendance","query_type":"leave_requests"}]]}
 {"id":"att-wh-01","tags":["normalized"],"utterance":"이번 달 근무시간 알려줘","expect":[[{"skill":"hr-attendance","query_type":"work_hours"}]]}
 {"id":"att-wh-02","tags":["colloquial"],"utterance":"나 이번 달에 몇 시간이나 일했지?","expect":[[{"skill":"hr-attendance","query_type":"work_hours"}]]}

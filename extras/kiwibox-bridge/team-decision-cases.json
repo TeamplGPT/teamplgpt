@@ -1,0 +1,1961 @@
+{
+  "$comment": "specs/025·026 브리지 조직원 판정 케이스 정본(026 contracts/bridge-menu-decision.md §5). okrservice widgets/client/messenger/widget/__tests__/team-decision-cases.json 사본과 같아야 한다(server/__tests__/extras/team-decision-cases-parity.test.js). 하네스: /Home.do?cmd=getHomeManagerChkMap → manager, getHomeManagerOrgMemberList → members, /getSubLowMenuList.do 본문 menuKind=menu01 → menu01(기본 MENU_NONE), menu02 → menu02(기본 MENU_NONE), /TAADclzWorkSchdulDay.do?cmd=getTAADclzWorkSchdulDayList 본문 searchYm이 이번 달이면 scope, 지난달이면 scopePrev(기본 SCOPE_NONE). fixture 이름 HTML·ERROR는 로그인 HTML·fetch 예외. 그 밖의 요청은 kiwibox 데이터 {\"DATA\":[{\"ok\":1}]}(mainBody로 바꿀 수 있음). decisionCalls = 판정 조회 수(위 4종 합). scopeMenuCd = 범위 조회 본문의 ActiveMenuCd 기대값. teamLeaderLookup: 기능 스위치(브리지 설정). 케이스에 없으면 true(켜짐), 있으면 그 값 그대로.",
+  "fixtures": {
+    "MGR_Y": {
+      "map": {
+        "managerYn": "Y"
+      }
+    },
+    "MGR_N": {
+      "map": {
+        "managerYn": "N"
+      }
+    },
+    "MGR_Y_UPPER": {
+      "Map": {
+        "MANAGER_YN": "Y"
+      }
+    },
+    "MEMBERS": {
+      "Message": "",
+      "DATA": [
+        {
+          "staffId": "S-KIM",
+          "staffNm": "김철수",
+          "posNm": "대리",
+          "orgNm": "개발팀"
+        },
+        {
+          "staffId": "S-LEE",
+          "staffNm": "이영희",
+          "posNm": "과장",
+          "orgNm": "개발팀"
+        },
+        {
+          "staffId": "S-PARK",
+          "staffNm": "박민수",
+          "posNm": "사원",
+          "orgNm": "디자인팀"
+        }
+      ]
+    },
+    "MEMBERS_UPPER": {
+      "Message": "",
+      "DATA": [
+        {
+          "STAFF_ID": "S-KIM",
+          "STAFF_NM": "김철수",
+          "POS_NM": "대리",
+          "ORG_NM": "개발팀"
+        }
+      ]
+    },
+    "MEMBERS_DUP_POS": {
+      "Message": "",
+      "DATA": [
+        {
+          "staffId": "S-KIM",
+          "staffNm": "김철수",
+          "posNm": "대리",
+          "orgNm": "개발팀"
+        },
+        {
+          "staffId": "S-KIM2",
+          "staffNm": "김철수",
+          "posNm": "과장",
+          "orgNm": "영업팀"
+        }
+      ]
+    },
+    "MEMBERS_DUP_ORG": {
+      "Message": "",
+      "DATA": [
+        {
+          "staffId": "S-KIM",
+          "staffNm": "김철수",
+          "posNm": "대리",
+          "orgNm": "개발팀"
+        },
+        {
+          "staffId": "S-KIM3",
+          "staffNm": "김철수",
+          "posNm": "대리",
+          "orgNm": "영업팀"
+        }
+      ]
+    },
+    "MEMBERS_DUP_ALL": {
+      "Message": "",
+      "DATA": [
+        {
+          "staffId": "S-KIM",
+          "staffNm": "김철수",
+          "posNm": "대리",
+          "orgNm": "개발팀"
+        },
+        {
+          "staffId": "S-KIM4",
+          "staffNm": "김철수",
+          "posNm": "대리",
+          "orgNm": "개발팀"
+        }
+      ]
+    },
+    "MEMBERS_SAME_PERSON_TWICE": {
+      "Message": "",
+      "DATA": [
+        {
+          "staffId": "S-KIM",
+          "staffNm": "김철수",
+          "posNm": "대리",
+          "orgNm": "개발팀"
+        },
+        {
+          "staffId": "S-KIM",
+          "staffNm": "김철수",
+          "posNm": "대리",
+          "orgNm": "개발팀"
+        }
+      ]
+    },
+    "MEMBERS_EMPTY_ID": {
+      "Message": "",
+      "DATA": [
+        {
+          "staffId": "",
+          "staffNm": "김철수",
+          "posNm": "대리",
+          "orgNm": "개발팀"
+        }
+      ]
+    },
+    "MEMBERS_NONE": {
+      "Message": "",
+      "DATA": []
+    },
+    "MEMBERS_NO_DATA": {
+      "Message": "오류"
+    },
+    "MENU_NONE": {
+      "result": []
+    },
+    "MENU_MGR_ALL": {
+      "result": [
+        {
+          "lvl": 3,
+          "grpCd": "89",
+          "menuCd": "100-0168",
+          "progCd": "TAA-0340",
+          "type": "P"
+        },
+        {
+          "lvl": 3,
+          "grpCd": "89",
+          "menuCd": "100-3000",
+          "progCd": "TAA-1410",
+          "type": "P"
+        },
+        {
+          "lvl": 3,
+          "grpCd": "89",
+          "menuCd": "100-0164",
+          "progCd": "TAA-0090",
+          "type": "P"
+        },
+        {
+          "lvl": 3,
+          "grpCd": "89",
+          "menuCd": "100-1566",
+          "progCd": "TAA-0490",
+          "type": "P"
+        },
+        {
+          "lvl": 3,
+          "grpCd": "89",
+          "menuCd": "100-0169",
+          "progCd": "TAA-0770",
+          "type": "P"
+        },
+        {
+          "lvl": 3,
+          "grpCd": "89",
+          "menuCd": "100-0170",
+          "progCd": "TAA-0810",
+          "type": "P"
+        },
+        {
+          "lvl": 3,
+          "grpCd": "89",
+          "menuCd": "100-0172",
+          "progCd": "TAA-0730",
+          "type": "P"
+        },
+        {
+          "lvl": 3,
+          "grpCd": "99",
+          "menuCd": "100-1563",
+          "progCd": "TAA-0490",
+          "type": "P"
+        }
+      ]
+    },
+    "MENU_MGR_ATT_ONLY": {
+      "result": [
+        {
+          "lvl": 3,
+          "grpCd": "89",
+          "menuCd": "100-0168",
+          "progCd": "TAA-0340",
+          "type": "P"
+        },
+        {
+          "lvl": 3,
+          "grpCd": "99",
+          "menuCd": "100-1563",
+          "progCd": "TAA-0490",
+          "type": "P"
+        }
+      ]
+    },
+    "MENU_MGR_STATUS_NO_HOURS": {
+      "result": [
+        {
+          "lvl": 3,
+          "grpCd": "89",
+          "menuCd": "100-3000",
+          "progCd": "TAA-1410",
+          "type": "P"
+        }
+      ]
+    },
+    "MENU_MGR_LEAVE": {
+      "result": [
+        {
+          "lvl": 3,
+          "grpCd": "89",
+          "menuCd": "100-1566",
+          "progCd": "TAA-0490",
+          "type": "P"
+        }
+      ]
+    },
+    "MENU_HR_ONLY": {
+      "result": [
+        {
+          "lvl": 3,
+          "grpCd": "900",
+          "menuCd": "100-0479",
+          "progCd": "TAA-0340",
+          "type": "P"
+        },
+        {
+          "lvl": 3,
+          "grpCd": "900",
+          "menuCd": "100-0462",
+          "progCd": "TAA-0490",
+          "type": "P"
+        },
+        {
+          "lvl": 3,
+          "grpCd": "99",
+          "menuCd": "100-1563",
+          "progCd": "TAA-0490",
+          "type": "P"
+        }
+      ]
+    },
+    "MENU_MGR_TAB_ONLY": {
+      "result": [
+        {
+          "lvl": 3,
+          "grpCd": "89",
+          "menuCd": "100-1567",
+          "progCd": "TAA-1320",
+          "type": "P"
+        }
+      ]
+    },
+    "MENU_UPPER": {
+      "result": [
+        {
+          "GRP_CD": "89",
+          "MENU_CD": "100-0168",
+          "PROG_CD": "TAA-0340"
+        }
+      ]
+    },
+    "SCOPE_KIM": {
+      "Message": "",
+      "DATA": [
+        {
+          "staffId": "S-KIM",
+          "dataKind": "1",
+          "staffNm": "김철수",
+          "posNm": "대리",
+          "orgNm": "개발팀",
+          "nm01": "09:00"
+        },
+        {
+          "staffId": "S-KIM",
+          "dataKind": "2",
+          "staffNm": "김철수",
+          "posNm": "대리",
+          "orgNm": "개발팀",
+          "nm01": "09:00"
+        },
+        {
+          "staffId": "S-KIM",
+          "dataKind": "3",
+          "staffNm": "김철수",
+          "posNm": "대리",
+          "orgNm": "개발팀",
+          "nm01": "09:00"
+        },
+        {
+          "staffId": "S-LEE",
+          "dataKind": "1",
+          "staffNm": "이영희",
+          "posNm": "과장",
+          "orgNm": "개발팀",
+          "nm01": "09:00"
+        }
+      ]
+    },
+    "SCOPE_OTHER_KIM": {
+      "Message": "",
+      "DATA": [
+        {
+          "staffId": "S-KIM9",
+          "dataKind": "1",
+          "staffNm": "김철수",
+          "posNm": "과장",
+          "orgNm": "영업팀",
+          "nm01": "09:00"
+        }
+      ]
+    },
+    "SCOPE_NONE": {
+      "Message": "",
+      "DATA": []
+    },
+    "SCOPE_NO_DATA": {
+      "Message": "오류"
+    },
+    "SCOPE_EMPTY_ID": {
+      "Message": "",
+      "DATA": [
+        {
+          "staffId": "",
+          "dataKind": "1",
+          "staffNm": "김철수",
+          "posNm": "대리",
+          "orgNm": "개발팀",
+          "nm01": "09:00"
+        }
+      ]
+    },
+    "SCOPE_TWO_KIM": {
+      "Message": "",
+      "DATA": [
+        {
+          "staffId": "S-KIM",
+          "dataKind": "1",
+          "staffNm": "김철수",
+          "posNm": "대리",
+          "orgNm": "개발팀",
+          "nm01": "09:00"
+        },
+        {
+          "staffId": "S-KIM9",
+          "dataKind": "1",
+          "staffNm": "김철수",
+          "posNm": "과장",
+          "orgNm": "영업팀",
+          "nm01": "09:00"
+        }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "TD-01",
+      "story": "US1",
+      "title": "팀장, 목록에 이름 1명 — 연차·보상휴가 잔여(5240 팀장 화면과 같음)",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:김철수|||annual_leave_balance",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||annual_leave_balance",
+          "wkareaCd": "1000"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS",
+      "expect": {
+        "ok": true,
+        "executedStaffId": "S-KIM",
+        "decisionCalls": 4
+      }
+    },
+    {
+      "id": "TD-02a",
+      "story": "US3",
+      "title": "휴가 사용내역 — 휴가현황 메뉴 없음 → 대상 확인 전 item denied(026)",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList2",
+          "staffId": "$TEAM_MEMBER:이영희|||leave_requests",
+          "cmmSearchStaffId": "$TEAM_MEMBER:이영희|||leave_requests"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS",
+      "expect": {
+        "ok": false,
+        "body": "bridge: team member item denied",
+        "executedStaffId": null,
+        "decisionCalls": 2
+      }
+    },
+    {
+      "id": "TD-02b",
+      "story": "US3",
+      "title": "출퇴근 — 근태 메뉴 없음 → item denied(026)",
+      "request": {
+        "path": "/TAAWrkTimeStatusMgr.do",
+        "form": {
+          "cmd": "getTAAWrkTimeStatusMgrList",
+          "cmmSearchStaffId": "$TEAM_MEMBER:박민수|||timesheet",
+          "searchBaseSYmd": "20261201",
+          "searchBaseEYmd": "20261231"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS",
+      "expect": {
+        "ok": false,
+        "body": "bridge: team member item denied",
+        "executedStaffId": null,
+        "decisionCalls": 2
+      }
+    },
+    {
+      "id": "TD-02c",
+      "story": "US3",
+      "title": "월 근무시간 — 메뉴 없음 → item denied(026)",
+      "request": {
+        "path": "/Home.do",
+        "form": {
+          "cmd": "getHomeWorkStatusBarWidgetMap",
+          "searchYmd": "2026-12-30",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||work_hours"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS",
+      "expect": {
+        "ok": false,
+        "body": "bridge: team member item denied",
+        "executedStaffId": null,
+        "decisionCalls": 2
+      }
+    },
+    {
+      "id": "TD-02d",
+      "story": "US3",
+      "title": "근무캘린더 — 메뉴 없음 → item denied(026)",
+      "request": {
+        "path": "/TAADclzWorkSearchCldr.do",
+        "form": {
+          "cmd": "getTAADclzWorkSearchCldr",
+          "searchYm": "202612",
+          "searchId": "$TEAM_MEMBER:김철수|||work_calendar",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||work_calendar"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS",
+      "expect": {
+        "ok": false,
+        "body": "bridge: team member item denied",
+        "executedStaffId": null,
+        "decisionCalls": 2
+      }
+    },
+    {
+      "id": "TD-02e",
+      "story": "US1",
+      "title": "연장근무 한도·사용·잔여 — 5240 팀장 화면과 같음 → 허용",
+      "request": {
+        "path": "/getMBLDclzWorkOtSchdul.do",
+        "form": {
+          "searchType": "3",
+          "searchBaseSYmd": "2026-12-30",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||overtime"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS",
+      "expect": {
+        "ok": true,
+        "executedStaffId": "S-KIM",
+        "decisionCalls": 4
+      }
+    },
+    {
+      "id": "TD-02f",
+      "story": "US3",
+      "title": "연장근무 날짜별 — 월간연장근무현황 메뉴 없음 → item denied(026)",
+      "request": {
+        "path": "/getMBLDclzWorkOtSchdulPerson.do",
+        "form": {
+          "searchBaseSYmd": "2026-12-01",
+          "searchBaseEYmd": "2026-12-30",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||overtime"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS",
+      "expect": {
+        "ok": false,
+        "body": "bridge: team member item denied",
+        "executedStaffId": null,
+        "decisionCalls": 2
+      }
+    },
+    {
+      "id": "TD-03",
+      "story": "US2",
+      "title": "팀장 아님(managerYn=N) — 목록 조회도 안 함",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:김철수|||annual_leave_balance",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||annual_leave_balance"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "expect": {
+        "ok": false,
+        "body": "bridge: team member denied",
+        "executedStaffId": null,
+        "decisionCalls": 3
+      }
+    },
+    {
+      "id": "TD-04",
+      "story": "US2",
+      "title": "팀장 아님 + 페이지 본인 값을 팀장 ID로 바꿈(사칭)",
+      "pageStaffId": "S-LEADER",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:김철수|||annual_leave_balance",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||annual_leave_balance"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "expect": {
+        "ok": false,
+        "body": "bridge: team member denied",
+        "executedStaffId": null,
+        "decisionCalls": 3
+      }
+    },
+    {
+      "id": "TD-05",
+      "story": "US3",
+      "title": "팀장, 목록에 없는 이름",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:최지원|||annual_leave_balance",
+          "cmmSearchStaffId": "$TEAM_MEMBER:최지원|||annual_leave_balance"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS",
+      "expect": {
+        "ok": false,
+        "body": "bridge: team member denied",
+        "executedStaffId": null,
+        "decisionCalls": 4
+      }
+    },
+    {
+      "id": "TD-06",
+      "story": "US3",
+      "title": "팀장, 바깥 요청에 조직코드 칸 덧붙임 → 조직원 요청 키 허용표 밖이라 판정 조회 없이 거절(026 보안 리뷰 M-2)",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:박민수|||annual_leave_balance",
+          "cmmSearchStaffId": "$TEAM_MEMBER:박민수|||annual_leave_balance",
+          "searchOrgCd": "9999",
+          "orgCd": "9999"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS",
+      "expect": {
+        "ok": false,
+        "executedStaffId": null,
+        "decisionCalls": 0,
+        "body": "bridge: team member denied"
+      }
+    },
+    {
+      "id": "TD-07",
+      "story": "US3",
+      "title": "팀장, 급여 경로에 조직원 표시 — 판정 조회 없이 거절",
+      "request": {
+        "path": "/SALSalaryDtstmnMgr.do",
+        "form": {
+          "cmd": "getSALSalaryDtstmnMgrList",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||timesheet"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS",
+      "expect": {
+        "ok": false,
+        "body": "bridge: team member denied",
+        "executedStaffId": null,
+        "decisionCalls": 0
+      }
+    },
+    {
+      "id": "TD-08",
+      "story": "US4",
+      "title": "동명이인, 직위·소속 없음 → 직위·소속만 담아 되묻기",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:김철수|||annual_leave_balance",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||annual_leave_balance"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS_DUP_POS",
+      "expect": {
+        "ok": false,
+        "body": "bridge: team member ambiguous [{\"posNm\":\"대리\",\"orgNm\":\"개발팀\"},{\"posNm\":\"과장\",\"orgNm\":\"영업팀\"}]",
+        "executedStaffId": null,
+        "decisionCalls": 4
+      }
+    },
+    {
+      "id": "TD-08a",
+      "story": "US4",
+      "title": "동명이인, 직위 지정",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:김철수|과장||annual_leave_balance",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|과장||annual_leave_balance"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS_DUP_POS",
+      "expect": {
+        "ok": true,
+        "executedStaffId": "S-KIM2",
+        "decisionCalls": 4
+      }
+    },
+    {
+      "id": "TD-08b",
+      "story": "US4",
+      "title": "동명이인(직위 같고 소속 다름), 직위+소속 지정",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:김철수|대리|영업팀|annual_leave_balance",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|대리|영업팀|annual_leave_balance"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS_DUP_ORG",
+      "expect": {
+        "ok": true,
+        "executedStaffId": "S-KIM3",
+        "decisionCalls": 4
+      }
+    },
+    {
+      "id": "TD-08c",
+      "story": "US4",
+      "title": "동명이인(직위·소속 같음), 직위+소속 지정 → 조회 불가",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:김철수|대리|개발팀|annual_leave_balance",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|대리|개발팀|annual_leave_balance"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS_DUP_ALL",
+      "expect": {
+        "ok": false,
+        "body": "bridge: team member ambiguous final",
+        "executedStaffId": null,
+        "decisionCalls": 4
+      }
+    },
+    {
+      "id": "TD-08d",
+      "story": "US4",
+      "title": "이름 1명인데 직위 불일치",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:김철수|과장||annual_leave_balance",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|과장||annual_leave_balance"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS",
+      "expect": {
+        "ok": false,
+        "body": "bridge: team member denied",
+        "executedStaffId": null,
+        "decisionCalls": 4
+      }
+    },
+    {
+      "id": "TD-08e",
+      "story": "US4",
+      "title": "팀장 아님 + 동명이인 있는 이름 → 되묻기 없이 거절",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:김철수|||annual_leave_balance",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||annual_leave_balance"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS_DUP_POS",
+      "expect": {
+        "ok": false,
+        "body": "bridge: team member denied",
+        "executedStaffId": null,
+        "decisionCalls": 3
+      }
+    },
+    {
+      "id": "TD-08f",
+      "story": "US4",
+      "title": "같은 사람이 목록에 두 번 — 한 명으로 본다",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:김철수|||annual_leave_balance",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||annual_leave_balance"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS_SAME_PERSON_TWICE",
+      "expect": {
+        "ok": true,
+        "executedStaffId": "S-KIM",
+        "decisionCalls": 4
+      }
+    },
+    {
+      "id": "TD-09",
+      "story": "US2",
+      "title": "팀장인데 목록 0행",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:김철수|||annual_leave_balance",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||annual_leave_balance"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS_NONE",
+      "expect": {
+        "ok": false,
+        "body": "bridge: team member denied",
+        "executedStaffId": null,
+        "decisionCalls": 4
+      }
+    },
+    {
+      "id": "TD-10",
+      "story": "US2",
+      "title": "팀장 여부 응답이 HTML(세션 만료)",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:김철수|||annual_leave_balance",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||annual_leave_balance"
+        }
+      },
+      "manager": "HTML",
+      "members": "MEMBERS",
+      "expect": {
+        "ok": false,
+        "body": "bridge: team member denied",
+        "executedStaffId": null,
+        "decisionCalls": 3
+      }
+    },
+    {
+      "id": "TD-11",
+      "story": "US2",
+      "title": "목록 응답에 DATA 없음",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:김철수|||annual_leave_balance",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||annual_leave_balance"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS_NO_DATA",
+      "expect": {
+        "ok": false,
+        "body": "bridge: team member denied",
+        "executedStaffId": null,
+        "decisionCalls": 4
+      }
+    },
+    {
+      "id": "TD-11a",
+      "story": "US2",
+      "title": "목록 응답이 HTML",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:김철수|||annual_leave_balance",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||annual_leave_balance"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "HTML",
+      "expect": {
+        "ok": false,
+        "body": "bridge: team member denied",
+        "executedStaffId": null,
+        "decisionCalls": 4
+      }
+    },
+    {
+      "id": "TD-12",
+      "story": "US2",
+      "title": "팀장 여부 조회 fetch 예외",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:김철수|||annual_leave_balance",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||annual_leave_balance"
+        }
+      },
+      "manager": "ERROR",
+      "members": "MEMBERS",
+      "expect": {
+        "ok": false,
+        "body": "bridge: team member denied",
+        "executedStaffId": null,
+        "decisionCalls": 3
+      }
+    },
+    {
+      "id": "TD-13",
+      "story": "US1",
+      "title": "응답 키 대문자(MANAGER_YN·STAFF_ID…)",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:김철수|||annual_leave_balance",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||annual_leave_balance"
+        }
+      },
+      "manager": "MGR_Y_UPPER",
+      "members": "MEMBERS_UPPER",
+      "expect": {
+        "ok": true,
+        "executedStaffId": "S-KIM",
+        "decisionCalls": 4
+      }
+    },
+    {
+      "id": "TD-14",
+      "story": "US2",
+      "title": "후보 행 staffId 비어 있음 → 무효",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:김철수|||annual_leave_balance",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||annual_leave_balance"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS_EMPTY_ID",
+      "expect": {
+        "ok": false,
+        "body": "bridge: team member denied",
+        "executedStaffId": null,
+        "decisionCalls": 4
+      }
+    },
+    {
+      "id": "TD-15",
+      "story": "US2",
+      "title": "본인 표시·조직원 표시 혼합",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:김철수|||annual_leave_balance",
+          "cmmSearchStaffId": "$SELF_STAFF_ID"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS",
+      "expect": {
+        "ok": false,
+        "body": "bridge: staff param must be self",
+        "executedStaffId": null,
+        "decisionCalls": 0
+      }
+    },
+    {
+      "id": "TD-15a",
+      "story": "US2",
+      "title": "형식이 깨진 조직원 표시",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:김철수",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS",
+      "expect": {
+        "ok": false,
+        "body": "bridge: staff param must be self",
+        "executedStaffId": null,
+        "decisionCalls": 0
+      }
+    },
+    {
+      "id": "TD-16",
+      "story": "US2",
+      "title": "본인 표시 요청 — 판정 없이 기존과 같음",
+      "pageStaffId": "S-ME",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$SELF_STAFF_ID",
+          "cmmSearchStaffId": "$SELF_STAFF_ID"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS",
+      "expect": {
+        "ok": true,
+        "executedStaffId": "S-ME",
+        "decisionCalls": 0
+      }
+    },
+    {
+      "id": "TD-17",
+      "story": "US2",
+      "title": "같은 페이지에서 두 번 요청 — 판정을 매번 다시(캐시 없음)",
+      "repeat": 2,
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:김철수|||annual_leave_balance",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||annual_leave_balance"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS",
+      "expect": {
+        "ok": true,
+        "executedStaffId": "S-KIM",
+        "decisionCalls": 8
+      }
+    },
+    {
+      "id": "TD-18",
+      "story": "US2",
+      "title": "바깥 요청이 판정용 조회를 직접 부름",
+      "request": {
+        "path": "/Home.do",
+        "form": {
+          "cmd": "getHomeManagerOrgMemberList",
+          "cmmSearchStaffId": "$SELF_STAFF_ID"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS",
+      "expect": {
+        "ok": false,
+        "body": "bridge: cmd not allowed",
+        "executedStaffId": null,
+        "decisionCalls": 0
+      }
+    },
+    {
+      "id": "TD-19",
+      "story": "US3",
+      "title": "이름 부분 일치는 인정하지 않음",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:철수|||annual_leave_balance",
+          "cmmSearchStaffId": "$TEAM_MEMBER:철수|||annual_leave_balance"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS",
+      "expect": {
+        "ok": false,
+        "body": "bridge: team member denied",
+        "executedStaffId": null,
+        "decisionCalls": 4
+      }
+    },
+    {
+      "id": "TD-20",
+      "story": "US1",
+      "title": "응답 배열에 원래 null 원소가 있어도 거절하지 않는다(코드 리뷰 M-1)",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:김철수|||annual_leave_balance",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||annual_leave_balance"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS",
+      "mainBody": "ARRAY_WITH_NULL",
+      "expect": {
+        "ok": true,
+        "executedStaffId": "S-KIM",
+        "decisionCalls": 4,
+        "replyBody": {
+          "DATA": [
+            {
+              "remDd": "12"
+            },
+            null
+          ]
+        }
+      }
+    },
+    {
+      "id": "MD-01",
+      "story": "US1",
+      "title": "출근현황 메뉴(부서장 그룹) 보유, 범위에 1명 → 출퇴근 허용",
+      "request": {
+        "path": "/TAAWrkTimeStatusMgr.do",
+        "form": {
+          "cmd": "getTAAWrkTimeStatusMgrList",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||timesheet"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "menu01": "MENU_MGR_ALL",
+      "scope": "SCOPE_KIM",
+      "expect": {
+        "ok": true,
+        "executedStaffId": "S-KIM",
+        "decisionCalls": 3,
+        "scopeMenuCd": "100-0168"
+      }
+    },
+    {
+      "id": "MD-02",
+      "story": "US2",
+      "title": "근태 메뉴 없음 → 대상 확인 전 item denied, 범위 조회 0",
+      "request": {
+        "path": "/TAAWrkTimeStatusMgr.do",
+        "form": {
+          "cmd": "getTAAWrkTimeStatusMgrList",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||timesheet"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "menu01": "MENU_NONE",
+      "expect": {
+        "ok": false,
+        "executedStaffId": null,
+        "decisionCalls": 2,
+        "body": "bridge: team member item denied"
+      }
+    },
+    {
+      "id": "MD-03",
+      "story": "US3",
+      "title": "출근현황이 인사 그룹(900)에만 → item denied, 범위 조회 0",
+      "request": {
+        "path": "/TAAWrkTimeStatusMgr.do",
+        "form": {
+          "cmd": "getTAAWrkTimeStatusMgrList",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||timesheet"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "menu01": "MENU_HR_ONLY",
+      "expect": {
+        "ok": false,
+        "executedStaffId": null,
+        "decisionCalls": 2,
+        "body": "bridge: team member item denied"
+      }
+    },
+    {
+      "id": "MD-04",
+      "story": "US3",
+      "title": "메뉴 보유, 이번 달·지난달 범위에 없음, 팀장 아님 → 거절",
+      "request": {
+        "path": "/TAAWrkTimeStatusMgr.do",
+        "form": {
+          "cmd": "getTAAWrkTimeStatusMgrList",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||timesheet"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "menu01": "MENU_MGR_ALL",
+      "scope": "SCOPE_NONE",
+      "scopePrev": "SCOPE_NONE",
+      "expect": {
+        "ok": false,
+        "executedStaffId": null,
+        "decisionCalls": 5,
+        "body": "bridge: team member denied"
+      }
+    },
+    {
+      "id": "MD-05",
+      "story": "US1",
+      "title": "이번 달 범위에 없고 지난달에 있음 → 허용",
+      "request": {
+        "path": "/TAAWrkTimeStatusMgr.do",
+        "form": {
+          "cmd": "getTAAWrkTimeStatusMgrList",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||timesheet"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "menu01": "MENU_MGR_ALL",
+      "scope": "SCOPE_NONE",
+      "scopePrev": "SCOPE_KIM",
+      "expect": {
+        "ok": true,
+        "executedStaffId": "S-KIM",
+        "decisionCalls": 4,
+        "scopeMenuCd": "100-0168"
+      }
+    },
+    {
+      "id": "MD-06",
+      "story": "US3",
+      "title": "휴가 사용내역 요청에 조직코드 칸 덧붙임 → 판정 조회 없이 거절(026 보안 리뷰 M-2)",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList2",
+          "staffId": "$TEAM_MEMBER:김철수|||leave_requests",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||leave_requests",
+          "searchOrgCd": "9999",
+          "orgCd": "9999"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "menu01": "MENU_MGR_ALL",
+      "scope": "SCOPE_KIM",
+      "expect": {
+        "ok": false,
+        "executedStaffId": null,
+        "decisionCalls": 0,
+        "body": "bridge: team member denied"
+      }
+    },
+    {
+      "id": "MD-07",
+      "story": "US1",
+      "title": "휴가 잔여(홈 항목): 팀장 아님 + 휴가현황 보유 + 범위 안 → 허용(조직장 아닌 부서장)",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:김철수|||annual_leave_balance",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||annual_leave_balance"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "menu01": "MENU_MGR_LEAVE",
+      "scope": "SCOPE_KIM",
+      "expect": {
+        "ok": true,
+        "executedStaffId": "S-KIM",
+        "decisionCalls": 4,
+        "scopeMenuCd": "100-1566"
+      }
+    },
+    {
+      "id": "MD-08",
+      "story": "US1",
+      "title": "휴가 잔여: 홈 목록 김철수(대리)와 메뉴 범위 김철수(과장, 다른 사람) → 되묻기",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:김철수|||annual_leave_balance",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||annual_leave_balance"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS",
+      "menu01": "MENU_MGR_LEAVE",
+      "scope": "SCOPE_OTHER_KIM",
+      "expect": {
+        "ok": false,
+        "executedStaffId": null,
+        "decisionCalls": 5,
+        "body": "bridge: team member ambiguous [{\"posNm\":\"대리\",\"orgNm\":\"개발팀\"},{\"posNm\":\"과장\",\"orgNm\":\"영업팀\"}]"
+      }
+    },
+    {
+      "id": "MD-09",
+      "story": "US1",
+      "title": "휴가 잔여: 홈·메뉴 모두 같은 사람 → 한 명으로 허용",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:김철수|||annual_leave_balance",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||annual_leave_balance"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS",
+      "menu01": "MENU_MGR_LEAVE",
+      "scope": "SCOPE_KIM",
+      "expect": {
+        "ok": true,
+        "executedStaffId": "S-KIM",
+        "decisionCalls": 5
+      }
+    },
+    {
+      "id": "MD-10",
+      "story": "US3",
+      "title": "메뉴 목록 응답 HTML(세션 만료) → item denied",
+      "request": {
+        "path": "/TAAWrkTimeStatusMgr.do",
+        "form": {
+          "cmd": "getTAAWrkTimeStatusMgrList",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||timesheet"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "menu01": "HTML",
+      "expect": {
+        "ok": false,
+        "executedStaffId": null,
+        "decisionCalls": 2,
+        "body": "bridge: team member item denied"
+      }
+    },
+    {
+      "id": "MD-10a",
+      "story": "US3",
+      "title": "메뉴 목록 두 개 모두 HTML(세션 만료) → 미보유가 아니라 실패로 보고 거절(코드 리뷰 026 M-1)",
+      "request": {
+        "path": "/TAAWrkTimeStatusMgr.do",
+        "form": {
+          "cmd": "getTAAWrkTimeStatusMgrList",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||timesheet"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "menu01": "HTML",
+      "expect": {
+        "ok": false,
+        "executedStaffId": null,
+        "decisionCalls": 2,
+        "body": "bridge: team member denied"
+      },
+      "menu02": "HTML"
+    },
+    {
+      "id": "MD-11",
+      "story": "US3",
+      "title": "범위 조회 HTML(세션 만료) → 거절, 지난달·홈 보완으로 넘어가지 않음(보안 리뷰 026 M-1)",
+      "request": {
+        "path": "/TAAWrkTimeStatusMgr.do",
+        "form": {
+          "cmd": "getTAAWrkTimeStatusMgrList",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||timesheet"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "menu01": "MENU_MGR_ALL",
+      "scope": "HTML",
+      "scopePrev": "HTML",
+      "expect": {
+        "ok": false,
+        "executedStaffId": null,
+        "decisionCalls": 3,
+        "body": "bridge: team member denied"
+      }
+    },
+    {
+      "id": "MD-11a",
+      "story": "US3",
+      "title": "범위 조회 DATA 없음(형식 이상) → 거절, 보완 없음",
+      "request": {
+        "path": "/TAAWrkTimeStatusMgr.do",
+        "form": {
+          "cmd": "getTAAWrkTimeStatusMgrList",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||timesheet"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "menu01": "MENU_MGR_ALL",
+      "scope": "SCOPE_NO_DATA",
+      "scopePrev": "SCOPE_NO_DATA",
+      "expect": {
+        "ok": false,
+        "executedStaffId": null,
+        "decisionCalls": 3,
+        "body": "bridge: team member denied"
+      }
+    },
+    {
+      "id": "MD-11b",
+      "story": "US3",
+      "title": "조직장 + 범위 조회 HTML → 홈 목록 보완 없이 거절(보안 리뷰 026 M-1)",
+      "request": {
+        "path": "/TAAWrkTimeStatusMgr.do",
+        "form": {
+          "cmd": "getTAAWrkTimeStatusMgrList",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||timesheet"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS",
+      "menu01": "MENU_MGR_ALL",
+      "scope": "HTML",
+      "scopePrev": "HTML",
+      "expect": {
+        "ok": false,
+        "executedStaffId": null,
+        "decisionCalls": 3,
+        "body": "bridge: team member denied"
+      }
+    },
+    {
+      "id": "MD-12",
+      "story": "US2",
+      "title": "연장근무 날짜별, 월간연장근무현황 없음 → item denied",
+      "request": {
+        "path": "/getMBLDclzWorkOtSchdulPerson.do",
+        "form": {
+          "searchBaseSYmd": "2026-12-01",
+          "searchBaseEYmd": "2026-12-30",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||overtime"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "menu01": "MENU_MGR_ATT_ONLY",
+      "expect": {
+        "ok": false,
+        "executedStaffId": null,
+        "decisionCalls": 2,
+        "body": "bridge: team member item denied"
+      }
+    },
+    {
+      "id": "MD-13",
+      "story": "US1",
+      "title": "연장근무 날짜별, 보유·범위 안 → 허용",
+      "request": {
+        "path": "/getMBLDclzWorkOtSchdulPerson.do",
+        "form": {
+          "searchBaseSYmd": "2026-12-01",
+          "searchBaseEYmd": "2026-12-30",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||overtime"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "menu01": "MENU_MGR_ALL",
+      "scope": "SCOPE_KIM",
+      "expect": {
+        "ok": true,
+        "executedStaffId": "S-KIM",
+        "decisionCalls": 3,
+        "scopeMenuCd": "100-0169"
+      }
+    },
+    {
+      "id": "MD-14",
+      "story": "US1",
+      "title": "부서장 그룹 메뉴가 업무담당자용(menu02)에만 → 허용",
+      "request": {
+        "path": "/TAAWrkTimeStatusMgr.do",
+        "form": {
+          "cmd": "getTAAWrkTimeStatusMgrList",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||timesheet"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "menu01": "MENU_NONE",
+      "menu02": "MENU_MGR_ALL",
+      "scope": "SCOPE_KIM",
+      "expect": {
+        "ok": true,
+        "executedStaffId": "S-KIM",
+        "decisionCalls": 3,
+        "scopeMenuCd": "100-0168"
+      }
+    },
+    {
+      "id": "MD-15",
+      "story": "US3",
+      "title": "팀원(메뉴 없음), 휴가 사용내역 → item denied, 팀장 여부 조회도 안 함",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList2",
+          "staffId": "$TEAM_MEMBER:김철수|||leave_requests",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||leave_requests"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "menu01": "MENU_NONE",
+      "expect": {
+        "ok": false,
+        "executedStaffId": null,
+        "decisionCalls": 2,
+        "body": "bridge: team member item denied"
+      }
+    },
+    {
+      "id": "MD-16",
+      "story": "US1",
+      "title": "범위 응답에 같은 사람 여러 행(데이터 종류별) → 한 명",
+      "request": {
+        "path": "/TAAWrkTimeStatusMgr.do",
+        "form": {
+          "cmd": "getTAAWrkTimeStatusMgrList",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||timesheet"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "menu01": "MENU_MGR_ATT_ONLY",
+      "scope": "SCOPE_KIM",
+      "expect": {
+        "ok": true,
+        "executedStaffId": "S-KIM",
+        "decisionCalls": 3
+      }
+    },
+    {
+      "id": "MD-17",
+      "story": "US3",
+      "title": "범위 행 staffId 빈 값 → 무시, 팀장 아님 → 거절",
+      "request": {
+        "path": "/TAAWrkTimeStatusMgr.do",
+        "form": {
+          "cmd": "getTAAWrkTimeStatusMgrList",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||timesheet"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "menu01": "MENU_MGR_ALL",
+      "scope": "SCOPE_EMPTY_ID",
+      "scopePrev": "SCOPE_EMPTY_ID",
+      "expect": {
+        "ok": false,
+        "executedStaffId": null,
+        "decisionCalls": 5,
+        "body": "bridge: team member denied"
+      }
+    },
+    {
+      "id": "MD-18",
+      "story": "US3",
+      "title": "두 번 요청 → 판정을 매번 다시(캐시 없음)",
+      "request": {
+        "path": "/TAAWrkTimeStatusMgr.do",
+        "form": {
+          "cmd": "getTAAWrkTimeStatusMgrList",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||timesheet"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "menu01": "MENU_MGR_ALL",
+      "scope": "SCOPE_KIM",
+      "repeat": 2,
+      "expect": {
+        "ok": true,
+        "executedStaffId": "S-KIM",
+        "decisionCalls": 6
+      }
+    },
+    {
+      "id": "MD-19",
+      "story": "US3",
+      "title": "팀원(메뉴 없음, 팀장 아님), 휴가 잔여(홈 항목) → 거절",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:김철수|||annual_leave_balance",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||annual_leave_balance"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "menu01": "MENU_NONE",
+      "expect": {
+        "ok": false,
+        "executedStaffId": null,
+        "decisionCalls": 3,
+        "body": "bridge: team member denied"
+      }
+    },
+    {
+      "id": "MD-20",
+      "story": "US2",
+      "title": "출근현황만 보유, 출퇴근 → 허용",
+      "request": {
+        "path": "/TAAWrkTimeStatusMgr.do",
+        "form": {
+          "cmd": "getTAAWrkTimeStatusMgrList",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||timesheet"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "menu01": "MENU_MGR_ATT_ONLY",
+      "scope": "SCOPE_KIM",
+      "expect": {
+        "ok": true,
+        "executedStaffId": "S-KIM",
+        "decisionCalls": 3,
+        "scopeMenuCd": "100-0168"
+      }
+    },
+    {
+      "id": "MD-21",
+      "story": "US2",
+      "title": "출근현황만 보유, 근무현황(같은 경로) → item denied",
+      "request": {
+        "path": "/TAAWrkTimeStatusMgr.do",
+        "form": {
+          "cmd": "getTAAWrkTimeStatusMgrList",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||work_status"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "menu01": "MENU_MGR_ATT_ONLY",
+      "expect": {
+        "ok": false,
+        "executedStaffId": null,
+        "decisionCalls": 2,
+        "body": "bridge: team member item denied"
+      }
+    },
+    {
+      "id": "MD-22",
+      "story": "US2",
+      "title": "근태현황 보유·월별근무시간현황 미보유, 근무현황의 월 근무시간 동반 → item denied",
+      "request": {
+        "path": "/Home.do",
+        "form": {
+          "cmd": "getHomeWorkStatusBarWidgetMap",
+          "searchYmd": "2026-12-30",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||work_status"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "menu01": "MENU_MGR_STATUS_NO_HOURS",
+      "expect": {
+        "ok": false,
+        "executedStaffId": null,
+        "decisionCalls": 2,
+        "body": "bridge: team member item denied"
+      }
+    },
+    {
+      "id": "MD-23",
+      "story": "US3",
+      "title": "조직원 표시에 항목 칸 없음(025 3칸) → 형식 오류",
+      "request": {
+        "path": "/TAAWrkTimeStatusMgr.do",
+        "form": {
+          "cmd": "getTAAWrkTimeStatusMgrList",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수||"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "expect": {
+        "ok": false,
+        "executedStaffId": null,
+        "decisionCalls": 0,
+        "body": "bridge: staff param must be self"
+      }
+    },
+    {
+      "id": "MD-23a",
+      "story": "US3",
+      "title": "조직원 표시 항목이 모르는 값 → 형식 오류",
+      "request": {
+        "path": "/TAAWrkTimeStatusMgr.do",
+        "form": {
+          "cmd": "getTAAWrkTimeStatusMgrList",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||payslip"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "expect": {
+        "ok": false,
+        "executedStaffId": null,
+        "decisionCalls": 0,
+        "body": "bridge: staff param must be self"
+      }
+    },
+    {
+      "id": "MD-24",
+      "story": "US3",
+      "title": "경로와 맞지 않는 항목(사용내역 경로 + 출퇴근) → 거절, 판정 조회 0",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList2",
+          "staffId": "$TEAM_MEMBER:김철수|||timesheet",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||timesheet"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "menu01": "MENU_MGR_ALL",
+      "expect": {
+        "ok": false,
+        "executedStaffId": null,
+        "decisionCalls": 0,
+        "body": "bridge: team member denied"
+      }
+    },
+    {
+      "id": "MD-25",
+      "story": "US1",
+      "title": "메뉴 보유, 범위(이번 달·지난달)에 없음, 조직장·홈 목록에 있음(장기 휴직) → 허용",
+      "request": {
+        "path": "/TAAWrkTimeStatusMgr.do",
+        "form": {
+          "cmd": "getTAAWrkTimeStatusMgrList",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||timesheet"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS",
+      "menu01": "MENU_MGR_ALL",
+      "scope": "SCOPE_NONE",
+      "scopePrev": "SCOPE_NONE",
+      "expect": {
+        "ok": true,
+        "executedStaffId": "S-KIM",
+        "decisionCalls": 6
+      }
+    },
+    {
+      "id": "MD-26",
+      "story": "US2",
+      "title": "MD-25와 같되 그 메뉴 미보유 → item denied(홈 보완은 메뉴 보유 시에만)",
+      "request": {
+        "path": "/TAAWrkTimeStatusMgr.do",
+        "form": {
+          "cmd": "getTAAWrkTimeStatusMgrList",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||timesheet"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS",
+      "menu01": "MENU_NONE",
+      "expect": {
+        "ok": false,
+        "executedStaffId": null,
+        "decisionCalls": 2,
+        "body": "bridge: team member item denied"
+      }
+    },
+    {
+      "id": "MD-27",
+      "story": "US3",
+      "title": "탭 메뉴(사용내역 TAA-1320)만 보유 → 휴가 사용내역 item denied(상위 휴가현황 필요)",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList2",
+          "staffId": "$TEAM_MEMBER:김철수|||leave_requests",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||leave_requests"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "menu01": "MENU_MGR_TAB_ONLY",
+      "expect": {
+        "ok": false,
+        "executedStaffId": null,
+        "decisionCalls": 2,
+        "body": "bridge: team member item denied"
+      }
+    },
+    {
+      "id": "MD-28",
+      "story": "US1",
+      "title": "월 근무시간 — 월별근무시간현황 메뉴 코드로 범위 조회",
+      "request": {
+        "path": "/Home.do",
+        "form": {
+          "cmd": "getHomeWorkStatusBarWidgetMap",
+          "searchYmd": "2026-12-30",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||work_hours"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "menu01": "MENU_MGR_ALL",
+      "scope": "SCOPE_KIM",
+      "expect": {
+        "ok": true,
+        "executedStaffId": "S-KIM",
+        "decisionCalls": 3,
+        "scopeMenuCd": "100-0170"
+      }
+    },
+    {
+      "id": "MD-29",
+      "story": "US1",
+      "title": "메뉴 목록 칸 이름 대문자(GRP_CD·MENU_CD·PROG_CD)",
+      "request": {
+        "path": "/TAAWrkTimeStatusMgr.do",
+        "form": {
+          "cmd": "getTAAWrkTimeStatusMgrList",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||timesheet"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "menu01": "MENU_UPPER",
+      "scope": "SCOPE_KIM",
+      "expect": {
+        "ok": true,
+        "executedStaffId": "S-KIM",
+        "decisionCalls": 3,
+        "scopeMenuCd": "100-0168"
+      }
+    },
+    {
+      "id": "MD-30",
+      "story": "US1",
+      "title": "동명이인이 범위에 둘(직위 지정 없음) → 직위·소속만 되묻기",
+      "request": {
+        "path": "/TAAWrkTimeStatusMgr.do",
+        "form": {
+          "cmd": "getTAAWrkTimeStatusMgrList",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||timesheet"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "menu01": "MENU_MGR_ALL",
+      "scope": "SCOPE_TWO_KIM",
+      "expect": {
+        "ok": false,
+        "executedStaffId": null,
+        "decisionCalls": 3,
+        "body": "bridge: team member ambiguous [{\"posNm\":\"대리\",\"orgNm\":\"개발팀\"},{\"posNm\":\"과장\",\"orgNm\":\"영업팀\"}]"
+      }
+    },
+    {
+      "id": "MD-31",
+      "story": "US3",
+      "title": "출퇴근 요청에 허용표 밖 키(조직코드) 덧붙임 → 판정 조회 없이 거절(026 보안 리뷰 M-2)",
+      "request": {
+        "path": "/TAAWrkTimeStatusMgr.do",
+        "form": {
+          "cmd": "getTAAWrkTimeStatusMgrList",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||timesheet",
+          "cmmSearchOrgCd": "0303"
+        }
+      },
+      "manager": "MGR_N",
+      "members": "MEMBERS",
+      "menu01": "MENU_MGR_ALL",
+      "scope": "SCOPE_KIM",
+      "expect": {
+        "ok": false,
+        "executedStaffId": null,
+        "decisionCalls": 0,
+        "body": "bridge: team member denied"
+      }
+    },
+    {
+      "id": "MD-32",
+      "story": "US1",
+      "title": "휴가 잔여(홈 항목): 메뉴 목록 조회 실패여도 홈 판정 결과로 허용(5240 홈이 보여 줌)",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:김철수|||annual_leave_balance",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||annual_leave_balance",
+          "wkareaCd": "1000"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS",
+      "expect": {
+        "ok": true,
+        "executedStaffId": "S-KIM",
+        "decisionCalls": 4
+      },
+      "menu01": "HTML",
+      "menu02": "HTML"
+    },
+    {
+      "id": "FL-01",
+      "story": "US3",
+      "title": "기능 스위치 꺼짐(teamLeaderLookup 없음·false) → 조직원 요청은 판정 조회 없이 거절",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:김철수|||annual_leave_balance",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||annual_leave_balance",
+          "wkareaCd": "1000"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS",
+      "expect": {
+        "ok": false,
+        "body": "bridge: team member denied",
+        "executedStaffId": null,
+        "decisionCalls": 0
+      },
+      "teamLeaderLookup": false,
+      "menu01": "MENU_MGR_ALL",
+      "scope": "SCOPE_KIM"
+    },
+    {
+      "id": "FL-02",
+      "story": "US2",
+      "title": "기능 스위치 꺼짐 — 본인 조회는 그대로",
+      "pageStaffId": "S-ME",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$SELF_STAFF_ID",
+          "cmmSearchStaffId": "$SELF_STAFF_ID"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS",
+      "expect": {
+        "ok": true,
+        "executedStaffId": "S-ME",
+        "decisionCalls": 0
+      },
+      "teamLeaderLookup": false
+    },
+    {
+      "id": "FL-03",
+      "story": "US3",
+      "title": "기능 스위치 값이 문자열 \"true\"(불리언 아님) → 꺼진 것으로 본다",
+      "request": {
+        "path": "/TAADclzVcatnList.do",
+        "form": {
+          "cmd": "getTAADclzVcatnList1",
+          "staffId": "$TEAM_MEMBER:김철수|||annual_leave_balance",
+          "cmmSearchStaffId": "$TEAM_MEMBER:김철수|||annual_leave_balance",
+          "wkareaCd": "1000"
+        }
+      },
+      "manager": "MGR_Y",
+      "members": "MEMBERS",
+      "expect": {
+        "ok": false,
+        "body": "bridge: team member denied",
+        "executedStaffId": null,
+        "decisionCalls": 0
+      },
+      "teamLeaderLookup": "true",
+      "menu01": "MENU_MGR_ALL",
+      "scope": "SCOPE_KIM"
+    }
+  ],
+  "mainBodies": {
+    "ARRAY_WITH_NULL": {
+      "DATA": [
+        {
+          "staffId": "S-KIM",
+          "remDd": "12"
+        },
+        null
+      ]
+    }
+  }
+}

@@ -13,6 +13,8 @@ jest.mock("../../../helpers/chat/responses", () => ({
   isResponseWritable: jest.fn().mockReturnValue(true),
 }));
 
+// specs/026 FR-018 — 조직원 조회 감사 기록(저장은 hrTeamAudit 단위 테스트에서)
+jest.mock("../../../hrTeamAudit", () => ({ recordTeamLookup: jest.fn() }));
 jest.mock("../executor", () => ({
   ToolExecutor: {
     execute: jest.fn().mockResolvedValue('{"ok":true}'),
@@ -406,6 +408,52 @@ describe("toolCallingLoop — HR 결과 본인 데이터 안내 (016)", () => {
     return { output, toolTrace: out.toolTrace };
   }
 
+  // specs/025 research R4·026 — target_name이 hr-attendance 근태·휴가 8종 밖으로 가면 handler를 실행하지 않는다
+  test("hr-salary에 target_name이 붙으면 실행하지 않고 거절 문구를 전달한다(025)", async () => {
+    ToolExecutor.execute.mockClear();
+    const { output } = await run(
+      { name: "hr-salary", call_id: "t1", arguments: '{"query_type":"payslip","target_name":"김철수"}' },
+      "본인 급여 — 나오면 안 됨"
+    );
+    ToolExecutor.execute.mockReset();
+    expect(output).toBe(OTHER_EMPLOYEE_REFUSAL);
+  });
+
+  test("hr-attendance 근태·휴가 + target_name은 실행한다(025)", async () => {
+    ToolExecutor.execute.mockClear();
+    await run(
+      { name: "hr-attendance", call_id: "t2", arguments: '{"query_type":"annual_leave_balance","target_name":"김철수"}' },
+      "## HR 근태 - 연차"
+    );
+    expect(ToolExecutor.execute).toHaveBeenCalledTimes(1);
+  });
+
+  // specs/026 FR-018 — 조직원 조회는 가드 거절·실행 모두 감사 기록 1건(채팅 경로는 mode "chat")
+  test("조직원 조회 감사 기록 — 가드 거절도, 실행도 한 건씩(026)", async () => {
+    const { recordTeamLookup } = require("../../../hrTeamAudit");
+    recordTeamLookup.mockClear();
+    ToolExecutor.execute.mockClear();
+    await run(
+      { name: "hr-salary", call_id: "a1", arguments: '{"query_type":"payslip","target_name":"김철수"}' },
+      "본인 급여 — 나오면 안 됨"
+    );
+    ToolExecutor.execute.mockReset();
+    expect(recordTeamLookup).toHaveBeenCalledTimes(1);
+    expect(recordTeamLookup.mock.calls[0][0]).toMatchObject({
+      toolName: "hr-salary",
+      result: OTHER_EMPLOYEE_REFUSAL,
+      mode: "chat",
+      guarded: true,
+    });
+    recordTeamLookup.mockClear();
+    await run(
+      { name: "hr-attendance", call_id: "a2", arguments: '{"query_type":"timesheet","target_name":"김철수"}' },
+      "## HR 근태 - 출퇴근 기록"
+    );
+    expect(recordTeamLookup).toHaveBeenCalledTimes(1);
+    expect(recordTeamLookup.mock.calls[0][0]).toMatchObject({ toolName: "hr-attendance", result: "## HR 근태 - 출퇴근 기록" });
+  });
+
   test("hr tool 결과 끝에 안내가 붙어 모델에 전달된다", async () => {
     const { output } = await run(
       { name: "hr-attendance", call_id: "c1", arguments: '{"query_type":"annual_leave_balance"}' },
@@ -786,6 +834,36 @@ describe("toolCallingLoop — 018 리뷰 반영", () => {
     ToolExecutor.execute.mockResolvedValueOnce(OT);
     const { out } = await run(llm([{ toolCalls: [att("a2", "overtime"), refusal("r1")] }, { text: "내 몫은 42시간이고, 다른 분은 조회할 수 없어요." }]));
     expect(out.completeText).not.toMatch(/\|/);
+  });
+
+  test("025: 같은 답변의 조직원 조회가 거절 결과면 본인 표를 붙이지 않는다(위젯 E2E EC-ALLOW-20)", async () => {
+    const REFUSAL = '> ⚠️ 다른 직원의 정보는 조회할 수 없어요. 본인 정보는 "내 연차 알려줘"처럼 물어봐 주세요.';
+    ToolExecutor.execute.mockResolvedValueOnce(LEAVE).mockResolvedValueOnce(REFUSAL);
+    const team = { name: "hr-attendance", call_id: "t9", arguments: JSON.stringify({ query_type: "annual_leave_balance", target_name: "김기현" }) };
+    const { out } = await run(llm([{ toolCalls: [att("a9", "annual_leave_balance"), team] }, { text: "내 연차는 22일, 김기현님은 조회할 수 없어요." }]));
+    expect(out.completeText).not.toMatch(/\|/);
+  });
+
+  test("025(코드 리뷰 M-3): 본인 조회(target_name 없음)의 거절 결과는 기존처럼 표 판정에 영향 없음", async () => {
+    const REFUSAL = '> ⚠️ 다른 직원의 정보는 조회할 수 없어요. 본인 정보는 "내 연차 알려줘"처럼 물어봐 주세요.';
+    ToolExecutor.execute.mockResolvedValueOnce(LEAVE).mockResolvedValueOnce(REFUSAL);
+    const { out } = await run(llm([{ toolCalls: [att("m3a", "annual_leave_balance"), att("m3b", "vacation_calendar")] }, { text: "내 연차는 22일이에요." }]));
+    expect(out.completeText).toMatch(/\| 연차 \| 22 \|/);
+  });
+
+  test("025(코드 리뷰 M-3): 조직원 조회의 기간 해석 실패 안내는 거절로 보지 않는다", async () => {
+    ToolExecutor.execute.mockResolvedValueOnce(LEAVE).mockResolvedValueOnce("> ⚠️ 날짜를 이해하지 못했습니다.");
+    const team = { name: "hr-attendance", call_id: "m3c", arguments: JSON.stringify({ query_type: "overtime", target_name: "김기현", date: "언젠가" }) };
+    const { out } = await run(llm([{ toolCalls: [att("m3d", "annual_leave_balance"), team] }, { text: "내 연차는 22일이에요." }]));
+    expect(out.completeText).toMatch(/\| 연차 \| 22 \|/);
+  });
+
+  test("025: 조직원 조회가 정상 결과면 표를 붙인다", async () => {
+    const TEAM_LEAVE = "## HR 근태 - 연차\n\n> 조회 대상: 김기현\n\n| 휴가종류 | 잔여일수 |\n| --- | --- |\n| 연차 | 12 |";
+    ToolExecutor.execute.mockResolvedValueOnce(TEAM_LEAVE);
+    const team = { name: "hr-attendance", call_id: "t10", arguments: JSON.stringify({ query_type: "annual_leave_balance", target_name: "김기현" }) };
+    const { out } = await run(llm([{ toolCalls: [team] }, { text: "김기현님 연차는 12일 남았어요." }]));
+    expect(out.completeText).toMatch(/\| 연차 \| 12 \|/);
   });
 
   test("D6: 라운드를 나눠 조회한 표는 모두 순서대로 붙는다(준비 단계가 아니면)", async () => {

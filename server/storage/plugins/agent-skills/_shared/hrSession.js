@@ -15,7 +15,85 @@
 
 const SELF_STAFF_ID_MARKER = "$SELF_STAFF_ID";
 const { seoulWallClock } = require("./seoulClock");
-const { selfStaffProblem } = require("./staffParams");
+const { selfStaffProblem, STAFF_PARAM_KEYS } = require("./staffParams");
+const {
+  isTeamMarker,
+  parseTeamMarker,
+  isTeamMemberRequestAllowed,
+  retargetForm,
+} = require("./teamMember");
+const { OTHER_EMPLOYEE_REFUSAL } = require("./otherEmployee");
+
+// 브리지 팀장 판정 회신(specs/025 contracts/bridge-team-decision.md §3)
+const TEAM_DENIED_BODY = "bridge: team member denied";
+// specs/026 — 이 항목의 5240 메뉴가 없음(대상 확인 전, 메뉴 보유만으로 정해짐 — contracts/bridge-menu-decision.md §4)
+const TEAM_ITEM_DENIED_BODY = "bridge: team member item denied";
+// item denied여도 그 부분만 빼고 답할 수 있는 호출: 연장근무 일자별, 근무현황에 붙는 월 근무시간
+function isSkippableItemDenial(path, item) {
+  if (path === "/getMBLDclzWorkOtSchdulPerson.do") return item === "overtime";
+  if (path === "/Home.do") return item === "work_status";
+  return false;
+}
+// 빈 결과와 구분되는 "이 부분만 건너뜀" 신호 — 호출한 모듈(overtimeStatus·handler 근무시간)이 그 부분만 뺀다
+const ITEM_DENIED_RESULT = Object.freeze({ errorMessage: null, records: null, isEmpty: true, itemDenied: true });
+const TEAM_AMBIGUOUS_FINAL_BODY = "bridge: team member ambiguous final";
+const TEAM_AMBIGUOUS_PREFIX = "bridge: team member ambiguous ";
+const TEAM_AMBIGUOUS_FINAL_MESSAGE =
+  "> ⚠️ 같은 이름·직위·소속의 조직원이 여러 명이라 조회할 수 없어요. HR 담당자에게 문의해 주세요.";
+
+// 동명이인 되묻기 — 직위·소속 칸만 쓴다(내부 ID·사번 등 다른 칸은 읽지 않음). 목록이 깨졌으면 null
+function ambiguousMessage(body, form) {
+  let list;
+  try {
+    list = JSON.parse(body.slice(TEAM_AMBIGUOUS_PREFIX.length));
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(list) || list.length < 2) return null;
+  const teamValue = STAFF_PARAM_KEYS.map((k) => form[k]).find(isTeamMarker);
+  const target = parseTeamMarker(teamValue);
+  if (!target) return null;
+  const clean = (v) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 30) : "");
+  const people = list.map((p) => {
+    const pos = clean(p && p.posNm);
+    const org = clean(p && p.orgNm);
+    return `${target.name}${pos ? ` ${pos}` : ""}${org ? `(${org})` : ""}`;
+  });
+  return `> ⚠️ 같은 이름의 조직원이 ${list.length}명 있어요: ${people.join(", ")}. 어느 분인지 직위나 소속을 함께 말씀해 주세요.`;
+}
+
+// 내부 ID·사번 칸(staffId·STAFF_NO·workStaffId …)을 재귀적으로 지운 새 값(원본 불변)
+function isIdKey(key) {
+  const k = String(key).replace(/_/g, "").toLowerCase();
+  return k.endsWith("staffid") || k.endsWith("staffno");
+}
+function scrubIdKeys(value) {
+  if (Array.isArray(value)) return value.map(scrubIdKeys);
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([k]) => !isIdKey(k))
+      .map(([k, v]) => [k, scrubIdKeys(v)])
+  );
+}
+
+// 조직원 조회가 거절·되묻기로 끝났음을 handler가 넘긴 수집 객체(ctx.teamState)에 남긴다. 연장근무처럼 조회 실패를
+// "—" 표로 그리는 모듈이 있어서, handler가 이 값을 보고 표 대신 거절 문구만 돌려준다(위젯 E2E EC-ALLOW-35).
+// teamState는 handler가 요청마다 새로 만드는 객체라 공유 this를 바꾸지 않는다(코드 리뷰 M-5 — 명시적 계약).
+function recordTeamBlock(ctx, message) {
+  const state = ctx && ctx.teamState;
+  if (state && typeof state === "object" && !state.blocked) state.blocked = message;
+  return { errorMessage: message };
+}
+
+// 브리지가 돌려준 팀장 판정 거부를 사용자 안내로 — 해당 없으면 null
+function teamDecisionMessage(body, form) {
+  if (typeof body !== "string") return null;
+  if (body === TEAM_DENIED_BODY || body === TEAM_ITEM_DENIED_BODY) return OTHER_EMPLOYEE_REFUSAL;
+  if (body === TEAM_AMBIGUOUS_FINAL_BODY) return TEAM_AMBIGUOUS_FINAL_MESSAGE;
+  if (body.startsWith(TEAM_AMBIGUOUS_PREFIX)) return ambiguousMessage(body, form) || OTHER_EMPLOYEE_REFUSAL;
+  return null;
+}
 
 function normalizeCookie(raw) {
   const v = String(raw || "").trim();
@@ -80,15 +158,26 @@ function parseKiwiboxBody(bodyText) {
  * @returns {Promise<{errorMessage?: string, records?: any, isEmpty?: boolean}>}
  */
 async function hrFetch(ctx, { path, form, gate = false }) {
-  const formEntries =
+  let formEntries =
     form instanceof URLSearchParams
       ? Object.fromEntries(form)
       : { ...(form || {}) };
 
+  // 조직원 조회(specs/025·026) — handler가 요청 전용 맥락에 조직원 표시(staffMarker)를 달았으면
+  // 근태·휴가 경로(항목이 맞는 것)에서만 사번 칸의 본인 표시를 그 표시로 바꾼다. 그 밖의 경로는 보내지 않는다.
+  if (isTeamMarker(ctx.staffMarker)) {
+    const marked = parseTeamMarker(ctx.staffMarker);
+    if (!marked || !isTeamMemberRequestAllowed(path, formEntries, marked.item)) {
+      return recordTeamBlock(ctx, OTHER_EMPLOYEE_REFUSAL);
+    }
+    formEntries = retargetForm(formEntries, ctx.staffMarker, SELF_STAFF_ID_MARKER);
+  }
+
   // 본인 사번 관문 — 사번 칸이 빠졌거나 본인 마커가 아니면 보내지 않는다. 빈 사번은 kiwibox에서
   // 조회 권한 범위 직원 전체가 된다(_shared/staffParams). 위임·직접 호출 모두 이 관문을 지난다.
   const selfProblem = selfStaffProblem(path, formEntries, SELF_STAFF_ID_MARKER);
-  if (selfProblem) return { errorMessage: selfProblem };
+  if (selfProblem) return selfProblem === OTHER_EMPLOYEE_REFUSAL ? recordTeamBlock(ctx, selfProblem) : { errorMessage: selfProblem };
+  const teamRequest = STAFF_PARAM_KEYS.some((k) => isTeamMarker(formEntries[k]));
 
   // --- 1) 클라이언트 위임 (R1) ---
   if (typeof ctx.clientToolTransport === "function") {
@@ -112,15 +201,26 @@ async function hrFetch(ctx, { path, form, gate = false }) {
       };
     }
     if (!result.ok) {
+      if (teamRequest && result.body === TEAM_ITEM_DENIED_BODY) {
+        const teamValue = STAFF_PARAM_KEYS.map((k) => formEntries[k]).find(isTeamMarker);
+        const marked = parseTeamMarker(teamValue);
+        if (marked && isSkippableItemDenial(path, marked.item)) return ITEM_DENIED_RESULT;
+      }
+      const teamMessage = teamRequest ? teamDecisionMessage(result.body, formEntries) : null;
+      if (teamMessage) return recordTeamBlock(ctx, teamMessage);
       if (looksLikeHtml(result.body)) return parseKiwiboxBody(result.body);
       return {
         errorMessage: `> ⚠️ HR 시스템 호출 실패 (HTTP ${result.status || "?"}).`,
       };
     }
-    return parseKiwiboxBody(result.body);
+    const parsed = parseKiwiboxBody(result.body);
+    // 조직원 응답의 내부 ID·사번 칸은 브리지가 지우지만 서버에서 한 번 더 지운다(specs/025 보안 리뷰 M-1)
+    return teamRequest && parsed.records ? { ...parsed, records: scrubIdKeys(parsed.records) } : parsed;
   }
 
   // --- 2) 서버 직접 호출 (폴백 — 단일 사용자/테스트) ---
+  // 조직원 조회는 브리지(5240 세션 기준 팀장 판정)에서만 한다. 폴백에는 판정 수단이 없으므로 거절(specs/025 FR-014).
+  if (teamRequest) return recordTeamBlock(ctx, OTHER_EMPLOYEE_REFUSAL);
   const baseUrl = String(
     ctx.runtimeArgs["HR_BASE_URL"] || "https://ntest.5240.kr"
   ).replace(/\/+$/, "");

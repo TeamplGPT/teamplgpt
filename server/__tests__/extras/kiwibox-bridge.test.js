@@ -21,14 +21,15 @@ function loadBridge(config = {}) {
   const sandbox = { window, document: {}, fetch, URLSearchParams, setTimeout, clearTimeout, AbortController };
   vm.runInNewContext(SRC, sandbox);
   const replies = [];
+  const contentWindow = { postMessage: (msg) => replies.push(msg) };
   const bridge = new window.TeamplGPTHRBridge({
     widgetOrigin: ORIGIN,
-    iframe: { contentWindow: { postMessage: (msg) => replies.push(msg) } },
+    iframe: { contentWindow },
     staffId: "STAFF123",
     ...config,
   });
   const send = async (spec, callId = "c1") => {
-    bridge._onMessage({ origin: ORIGIN, data: { type: "teamplgpt:hr-tool-request", callId, spec } });
+    bridge._onMessage({ origin: ORIGIN, source: contentWindow, data: { type: "teamplgpt:hr-tool-request", callId, spec } });
     await new Promise((r) => setImmediate(r));
     return replies[replies.length - 1];
   };

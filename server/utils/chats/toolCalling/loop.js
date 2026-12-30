@@ -6,7 +6,10 @@ const {
   pseudoToolResult,
   isBlockedTool,
   isHrTool,
+  OTHER_EMPLOYEE_REFUSAL,
 } = require("../../hrSelfDataNotice");
+const { targetGuardResult, hasTargetName } = require("../../hrTargetGuard");
+const { recordTeamLookup } = require("../../hrTeamAudit");
 const {
   writeResponseChunk,
   isResponseWritable,
@@ -229,6 +232,7 @@ async function toolCallingLoop(opts) {
           const executed = await runToolCalls(result.toolCalls, {
             round, currentMessages, tables, response, uuid, sources,
             LLMConnector, toolTrace, logger, toolRuntimeOverrides, clientToolBroker,
+            auditUser: llmOptions?.user ?? null,
           });
           currentMessages = executed.messages;
           tables = executed.tables;
@@ -297,6 +301,7 @@ async function toolCallingLoop(opts) {
           const executed = await runToolCalls(resultToolCalls, {
             round, currentMessages, tables, response, uuid, sources,
             LLMConnector, toolTrace, logger, toolRuntimeOverrides, clientToolBroker,
+            auditUser: llmOptions?.user ?? null,
           });
           currentMessages = executed.messages;
           tables = executed.tables;
@@ -412,8 +417,11 @@ async function executeAndAppend({
   logger.toolCall?.({ name: tc.name, arguments: tc.arguments, round });
   const tcStart = Date.now();
   // 다른 직원 검색 skill·거절 선택지·조회 불가 선택지는 실행하지 않는다(specs/016 R14, 2026-10-19)
+  // 조회 대상(target_name)이 hr-attendance 근태·휴가 8종 밖으로 가면 실행하지 않는다(specs/025 R4·026)
+  const guarded = targetGuardResult(tc.name, tc.arguments);
   const toolResult =
     pseudoToolResult(tc.name) ??
+    guarded ??
     (await ToolExecutor.execute(tc, {
         runtimeOverrides: toolRuntimeOverrides,
         clientToolTransport: clientToolBroker
@@ -465,7 +473,7 @@ async function executeAndAppend({
     withSelfDataNotice(tc.name, tc.arguments, toModelResult(toolResult, Boolean(block))),
     LLMConnector.toolCallingFormat()
   );
-  return { messages, block, result: typeof toolResult === "string" ? toolResult : "" };
+  return { messages, block, result: typeof toolResult === "string" ? toolResult : "", guarded: guarded !== null };
 }
 
 /**
@@ -490,6 +498,11 @@ function withTableBlocks(text, tables) {
 // 붙일 표가 있는가 — 거절 선택지가 호출된 답변은 표 없이 지금처럼 스트리밍한다
 function hasBlocks(tables) {
   return !tables.refused && selectBlocks(tables.entries, tables.mainAttempted).length > 0;
+}
+
+// 조직원 조회(specs/025)가 거절·동명이인 안내로 끝났는가 — 그 밖의 안내(기간 해석 실패 등)는 거절이 아니다
+function teamCallRefused(args, result) {
+  return hasTargetName(args) && (result === OTHER_EMPLOYEE_REFUSAL || result.startsWith("> ⚠️ 같은 이름"));
 }
 
 /**
@@ -519,12 +532,25 @@ async function runToolCalls(toolCalls, ctx) {
     if (corrected) ctx.logger?.argsCorrected?.({ name: tc.name, from: tc.arguments, to: safeTc.arguments });
     const executed = await executeAndAppend({ ...ctx, tc: safeTc, currentMessages: messages });
     messages = executed.messages;
+    // 조직원 조회 감사 기록(specs/026 FR-018) — 대상 이름이 있는 HR 호출만, 결과 데이터 없이. 기다리지 않는다
+    void recordTeamLookup({
+      toolName: safeTc.name,
+      args: safeTc.arguments,
+      result: executed.result,
+      mode: ctx.clientToolBroker ? "embed" : "chat",
+      requester: ctx.clientToolBroker?.sessionId ?? ctx.auditUser?.id ?? null,
+      userId: ctx.auditUser?.id ?? null,
+      guarded: executed.guarded,
+    });
     const prep = isPrepLookup(safeTc.name, safeTc.arguments);
-    const realHr = isHrTool(safeTc.name) && !pseudoToolResult(safeTc.name);
+    // 조직원 조회(specs/025)가 거절·동명이인 안내로 끝났거나 가드가 막았으면 거절 선택지와 같게 본다 — 같은 답변의
+    // 본인 표를 붙이지 않는다(다른 직원 몫처럼 보이지 않게, 위젯 E2E EC-ALLOW-20). 본인 조회 결과는 기존과 같다(코드 리뷰 M-3)
+    const targetRefused = executed.guarded || teamCallRefused(safeTc.arguments, executed.result);
+    const realHr = isHrTool(safeTc.name) && !pseudoToolResult(safeTc.name) && !targetRefused;
     tables = {
       ...tables,
       entries: executed.block ? [...tables.entries, { text: executed.block, prep }] : tables.entries,
-      refused: tables.refused || isBlockedTool(safeTc.name),
+      refused: tables.refused || isBlockedTool(safeTc.name) || targetRefused,
       mainAttempted: tables.mainAttempted || (realHr && !prep),
       hrCalled: tables.hrCalled || realHr,
       years: new Set([...tables.years, ...yearsIn(executed.result)]),

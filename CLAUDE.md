@@ -84,5 +84,5 @@ HR agent-skill 7종(`hr-attendance`, `hr-salary`, `hr-personnel`, `hr-year-end-t
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan:
-`specs/024-payslip-5240-layout/plan.md`
+`specs/026-team-leader-menu-items/plan.md`
 <!-- SPECKIT END -->

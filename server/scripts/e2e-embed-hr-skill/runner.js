@@ -174,6 +174,14 @@ function loadScenarios() {
         );
       }
     }
+    // 실제로 부른 tool 검증(specs/025) — "이름(인자 JSON)" 문자열에 대한 정규식
+    if (s.expect.invoked_tool_pattern !== undefined) {
+      try {
+        s._invokedToolRegex = new RegExp(s.expect.invoked_tool_pattern);
+      } catch (e) {
+        fatal(`Scenario ${s.id}: invalid invoked_tool_pattern "${s.expect.invoked_tool_pattern}": ${e.message}`);
+      }
+    }
     // kiwibox POST body 검증 (specs/013 — hr-skill runner와 동일 계약)
     if (s.expect.mock_body_pattern != null) {
       if (
@@ -411,6 +419,7 @@ async function embedStreamChat(embedUuid, body) {
 function parseSSE(text) {
   const events = text.split("\n\n").filter((e) => e.startsWith("data:"));
   let toolCall = null;
+  const invokedTools = [];
   let finalText = null;
   let chunkedText = "";
   for (const evt of events) {
@@ -426,6 +435,13 @@ function parseSSE(text) {
     if (tr && tr.type === "toolCallInvocation" && typeof tr.content === "string") {
       const cm = tr.content.match(/^Assembling Tool Call: (.+)$/);
       if (cm) toolCall = cm[1];
+    }
+    // tool 루프(utils/chats/toolCalling/loop.js)는 type·content를 최상위에 싣는다. 이것은 tool_call 판정
+    // (= HR 요청이 있었는가, 아래 effectiveToolCall)과 따로 invokedTools에 모은다 — 목업 HR까지 가지 않는
+    // 호출(서버가 거절하는 조직원 조회 등, specs/025)을 expect.invoked_tool_pattern으로 확인하기 위해.
+    if (p.type === "toolCallInvocation" && typeof p.content === "string") {
+      const cm = p.content.match(/^Assembling Tool Call: (.+)$/);
+      if (cm) invokedTools.push(cm[1]);
     }
     // embed 스트림은 본문을 chunk로 전달하고 finalize의 textResponse가 빈 값일 수
     // 있음 (specs/013 T002 실측: finalText="") — chunk 누적을 폴백으로 사용.
@@ -443,7 +459,7 @@ function parseSSE(text) {
     }
   }
   if (!finalText && chunkedText) finalText = chunkedText;
-  return { toolCall, finalText, eventCount: events.length };
+  return { toolCall, invokedTools, finalText, eventCount: events.length };
 }
 
 function readMockLogTail(mockLogPath, sinceIso) {
@@ -568,7 +584,7 @@ async function runScenarioOnce(scenario, iteration, configMap, mockLogPath) {
     }
   }
   const elapsedMs = Date.now() - t0;
-  const { toolCall, finalText, eventCount } = parseSSE(body);
+  const { toolCall, invokedTools, finalText, eventCount } = parseSSE(body);
 
   const mockEntries = readMockLogTail(mockLogPath, startedAt);
   // 현행 kiwibox(*.do)만 대조 대상 (구세대 REST /api/v1/* 잔재 제거 — specs/013)
@@ -601,6 +617,13 @@ async function runScenarioOnce(scenario, iteration, configMap, mockLogPath) {
     });
     pass = verdict.pass;
     reason = verdict.reason;
+  }
+  // 실제로 부른 tool(이름·인자) 검증 — HR 요청 없이 끝나는 호출도 본다(specs/025)
+  if (pass && scenario._invokedToolRegex) {
+    if (!invokedTools.some((c) => scenario._invokedToolRegex.test(c))) {
+      pass = false;
+      reason = `invoked tool did not match ${scenario.expect.invoked_tool_pattern} (actual: ${invokedTools.join(" ; ") || "none"})`;
+    }
   }
   // kiwibox body 검증 (허용측 시나리오 — 축 판정 통과 후)
   if (pass && scenario._mockBodyRegexes) {

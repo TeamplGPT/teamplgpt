@@ -393,3 +393,33 @@ describe("코드 리뷰 반영 (017 T032)", () => {
     expect(await runOvertime(planOvertime("2025"), fetch)).toBe(SELF_CHECK_FAIL);
   });
 });
+
+// specs/025 — 팀원 조회는 5240 팀장 화면처럼 한도·사용·잔여만(날짜별 내역 조회·표시 없음)
+describe("limitOnly — 팀원 조회 (specs/025)", () => {
+  it.each([
+    ["이번 달", undefined, undefined],
+    ["지난 달", "2026-03", undefined],
+    ["이번 주(범위)", undefined, { start: "20261012", end: "20261015", label: "이번 주" }],
+  ])("%s: 내역 경로를 부르지 않고 내역 절이 없다", async (_, ym, range) => {
+    const { planOvertime, runOvertime } = load();
+    const { calls, fetch } = stubFetch();
+    const out = await runOvertime(planOvertime(ym), fetch, { range, limitOnly: true });
+    expect(calls.every((c) => c.path === LIMIT)).toBe(true);
+    expect(out).toContain("| 구분 | 한도 | 사용 | 잔여 |");
+    expect(out).not.toMatch(/연장근무 내역|배포 대응|18:00|기록이 없습니다/);
+  });
+
+  it("사용 값은 응답 값 그대로(내역 개수로 보정하지 않음)", async () => {
+    const { planOvertime, runOvertime } = load();
+    const { fetch } = stubFetch({ limit: () => [self({ useOt2: 0 })] });
+    const out = await runOvertime(planOvertime(undefined), fetch, { limitOnly: true });
+    expect(out).toMatch(/이번 달\(10월\) \| 52(\.0)? \| 0(\.0)? \|/);
+  });
+
+  it("연도 질의는 원래 한도만이라 그대로", async () => {
+    const { planOvertime, runOvertime } = load();
+    const { calls, fetch } = stubFetch();
+    await runOvertime(planOvertime("올해"), fetch, { limitOnly: true });
+    expect(calls.every((c) => c.path === LIMIT)).toBe(true);
+  });
+});

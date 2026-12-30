@@ -91,6 +91,54 @@ describe("withSelfDataNotice", () => {
   });
 });
 
+// specs/025 — 조직원 조회(target_name) 결과에는 "본인 데이터" 대신 조직원 안내를 붙인다
+describe("withSelfDataNotice — 조직원 조회 (025)", () => {
+  const { TEAM_DATA_NOTICE } = require("../../utils/hrSelfDataNotice");
+  const TEAM_OUT = "## HR 근태 - 연차 발생/사용/잔여\n\n> 조회 대상: 김철수\n\n| 연차 | 12 |";
+
+  it("hr-attendance + target_name 결과에는 조직원 안내를 붙이고 본인 안내는 붙이지 않는다", () => {
+    const out = withSelfDataNotice("hr-attendance", { query_type: "annual_leave_balance", target_name: "김철수" }, TEAM_OUT);
+    expect(out).toBe(`${TEAM_OUT}\n\n${TEAM_DATA_NOTICE}`);
+    expect(out).not.toContain(SELF_DATA_NOTICE);
+  });
+
+  it("조직원 안내는 그 사람 질문에만 쓰고 내부 식별자를 쓰지 말라고 지시한다", () => {
+    expect(TEAM_DATA_NOTICE).toMatch(/팀원|조직원/);
+    expect(TEAM_DATA_NOTICE).toMatch(/다른 사람/);
+    expect(TEAM_DATA_NOTICE).toMatch(/내부 식별자/);
+    expect(TEAM_DATA_NOTICE).toMatch(/답변에 포함하지 마세요/);
+  });
+
+  it("args가 JSON 문자열이어도 판정한다", () => {
+    const out = withSelfDataNotice("hr-attendance", '{"query_type":"timesheet","target_name":"김철수"}', TEAM_OUT);
+    expect(out.endsWith(TEAM_DATA_NOTICE)).toBe(true);
+  });
+
+  it("target_name이 비어 있으면 기존 본인 안내", () => {
+    const out = withSelfDataNotice("hr-attendance", { query_type: "timesheet", target_name: "  " }, RESULT);
+    expect(out).toBe(`${RESULT}\n\n${SELF_DATA_NOTICE}`);
+  });
+
+  it("거절 결과에는 어떤 안내도 붙이지 않는다", () => {
+    const out = withSelfDataNotice("hr-attendance", { query_type: "timesheet", target_name: "김철수" }, OTHER_EMPLOYEE_REFUSAL);
+    expect(out).toBe(OTHER_EMPLOYEE_REFUSAL);
+  });
+
+  it("조직원 조회의 되묻기·안내(> ⚠️)에는 안내를 붙이지 않는다(코드 리뷰 M-4)", () => {
+    const ask = "> ⚠️ 같은 이름의 조직원이 2명 있어요: 김철수 대리(개발팀), 김철수 과장(영업팀). 어느 분인지 직위나 소속을 함께 말씀해 주세요.";
+    expect(withSelfDataNotice("hr-attendance", { query_type: "overtime", target_name: "김철수" }, ask)).toBe(ask);
+  });
+
+  it("tool 이름 대소문자가 달라도 HR로 본다", () => {
+    expect(withSelfDataNotice("HR-ATTENDANCE", { query_type: "timesheet" }, RESULT)).toBe(`${RESULT}\n\n${SELF_DATA_NOTICE}`);
+  });
+
+  it("hr-attendance가 아닌 skill은 target_name이 있어도 조직원 안내를 쓰지 않는다", () => {
+    const out = withSelfDataNotice("hr-salary", { query_type: "payslip", target_name: "김철수" }, "## 급여");
+    expect(out).not.toContain(TEAM_DATA_NOTICE);
+  });
+});
+
 describe("isBlockedTool", () => {
   it("다른 직원 검색 skill(hr-personnel-search)은 차단한다", () => {
     expect(isBlockedTool("hr-personnel-search")).toBe(true);

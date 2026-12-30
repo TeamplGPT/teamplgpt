@@ -197,12 +197,18 @@ function fetchEntries(plan, fetch, range) {
     cmmSearchStaffId: SELF_STAFF_ID_MARKER,
   };
   return fetch({ path: PERSON_PATH, form }).then((res) =>
-    res.errorMessage ? res : { records: toRows(res.records).filter((e) => inRange(field(e, "workYmd"), shown)) }
+    res.errorMessage || res.itemDenied ? res : { records: toRows(res.records).filter((e) => inRange(field(e, "workYmd"), shown)) }
   );
 }
 
-// 내역 조각 — range가 있으면 그 범위 이름으로, 오늘 이후면 안내
+// 조직원 조회에서 월간연장근무현황 메뉴가 없어 날짜별 내역을 뺐을 때 — 표만 보고 "그날 0시간"으로 추측하지 않게
+// (코드 리뷰 026 M-4). 묻는 사람의 메뉴 권한에 관한 안내라 대상 직원 정보는 드러나지 않는다
+const ENTRIES_DENIED_NOTE = "> 날짜별 연장근무 내역은 조회 권한이 없어 한도·사용·잔여만 보여 드려요.";
+
+// 내역 조각 — range가 있으면 그 범위 이름으로, 오늘 이후면 안내. limitOnly(조직원의 한도 질문)면 내역 절 없음,
+// 메뉴가 없어 뺐으면(denied) 그 사실만 한 줄로
 function entryPart(person, range, names) {
+  if (person.skipped) return { text: person.denied ? ENTRIES_DENIED_NOTE : "", lines: [] };
   if (person.future) {
     return { text: `> ⚠️ ${range.label}${topicParticle(range.label)} 아직 지나지 않은 날입니다.`, lines: [] };
   }
@@ -222,16 +228,29 @@ function withinThisWeek(plan, range) {
   return range.start >= ymd(mon) && range.end <= ymd(sun);
 }
 
-// 표의 사용 값 — 범위 조회면 R5 예외 없이 응답 값 그대로
-const monthUsed = (limit, person, range) => (range ? limit : withUsed(limit, entriesOf(person)));
+// 표의 사용 값 — 범위 조회·내역 미조회(limitOnly)면 R5 예외 없이 응답 값 그대로
+const monthUsed = (limit, person, range) =>
+  range || person.skipped ? limit : withUsed(limit, entriesOf(person));
 
-async function runCurrent(plan, fetch, range) {
-  if (range && !withinThisWeek(plan, range)) return runMonth({ ...plan, monthLabel: `이번 달(${plan.m}월)` }, fetch, range);
+// 날짜별 내역 — limitOnly(조직원의 한도 질문)면 조회하지 않는다. 조직원 조회에서 월간연장근무현황 메뉴가 없어
+// 브리지가 item denied를 돌려주면(hrSession → itemDenied) 한도·사용·잔여만 + 안내 한 줄(specs/026 D8)
+const entriesFor = (plan, fetch, range, limitOnly) =>
+  limitOnly
+    ? Promise.resolve({ skipped: true })
+    : fetchEntries(plan, fetch, range).then((res) => (res && res.itemDenied ? { skipped: true, denied: true } : res));
+
+// 본문 조각 — 빈 조각(limitOnly의 내역 절)은 뺀다
+const parts = (...xs) => xs.filter((x) => x !== "");
+
+async function runCurrent(plan, fetch, range, limitOnly) {
+  if (range && !withinThisWeek(plan, range)) {
+    return runMonth({ ...plan, monthLabel: `이번 달(${plan.m}월)` }, fetch, range, limitOnly);
+  }
   const ymd = dashed(plan.y, plan.m, plan.day);
   const [week, month, person] = await Promise.all([
     fetch({ path: LIMIT_PATH, form: limitForm("2", ymd) }),
     fetch({ path: LIMIT_PATH, form: limitForm("3", ymd) }),
-    fetchEntries(plan, fetch, range),
+    entriesFor(plan, fetch, range, limitOnly),
   ]);
   const problem = limitProblem([week, month]);
   if (problem) return problem;
@@ -243,13 +262,13 @@ async function runCurrent(plan, fetch, range) {
     limitCells(`이번 달(${plan.m}월)`, monthUsed(toLimit(month.records, "month"), person, range)),
   ]);
   const section = entryPart(person, range, { heading: `${plan.m}월`, noneText: `이번 달(${plan.m}월)` });
-  return assemble([table, USED_NOTE, section.text], [limitTableLine(2), ...section.lines]);
+  return assemble(parts(table, USED_NOTE, section.text), [limitTableLine(2), ...section.lines]);
 }
 
-async function runMonth(plan, fetch, range) {
+async function runMonth(plan, fetch, range, limitOnly) {
   const [month, person] = await Promise.all([
     fetch({ path: LIMIT_PATH, form: limitForm("3", dashed(plan.y, plan.m, plan.day)) }),
-    fetchEntries(plan, fetch, range),
+    entriesFor(plan, fetch, range, limitOnly),
   ]);
   const problem = limitProblem([month]);
   if (problem) return problem;
@@ -259,7 +278,7 @@ async function runMonth(plan, fetch, range) {
     limitCells(name, monthUsed(toLimit(month.records, "month"), person, range)),
   ]);
   const section = entryPart(person, range, { heading: name, noneText: name });
-  return assemble([table, USED_NOTE, section.text], [limitTableLine(1), ...section.lines]);
+  return assemble(parts(table, USED_NOTE, section.text), [limitTableLine(1), ...section.lines]);
 }
 
 // ─── 연 단위 ─────────────────────────────────────────────────────────────────
@@ -333,14 +352,15 @@ async function runYear(plan, fetch) {
 /**
  * @param {ReturnType<typeof planOvertime>} plan
  * @param {(req: {path: string, form: object}) => Promise<{errorMessage?: string, records?: any, isEmpty?: boolean}>} fetch
- * @param {{range?: {start: string, end: string, label: string}}} [options] - 하루·주(specs/020): 내역만 그 범위
+ * @param {{range?: {start: string, end: string, label: string}, limitOnly?: boolean}} [options] - range: 하루·주(specs/020)
+ *   내역만 그 범위. limitOnly: 조직원의 한도 질문(overtime_limit, specs/026) — 한도·사용·잔여만, 날짜별 내역은 조회·표시하지 않는다
  * @returns {Promise<string>} tool 결과 문자열
  */
-async function runOvertime(plan, fetch, { range } = {}) {
+async function runOvertime(plan, fetch, { range, limitOnly = false } = {}) {
   if (plan.kind === "future") return `> ⚠️ ${plan.label}은 아직 연장근무 기록이 없습니다.`;
   if (plan.kind === "year") return runYear(plan, fetch);
-  if (plan.kind === "month") return runMonth(plan, fetch, range);
-  return runCurrent(plan, fetch, range);
+  if (plan.kind === "month") return runMonth(plan, fetch, range, limitOnly);
+  return runCurrent(plan, fetch, range, limitOnly);
 }
 
 module.exports = {

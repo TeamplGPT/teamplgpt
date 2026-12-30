@@ -12,7 +12,9 @@
  * @module hrSelfDataNotice
  */
 
-const path = require("path");
+// 조회 대상 가드(specs/025) — 이 모듈을 require하지 않으므로 순환 없음. tool 이름 판별·인자 판별을 공유한다(코드 리뷰 L-2·L-4)
+const { targetGuardResult, hasTargetName, skillIdOf } = require("./hrTargetGuard");
+const { recordTeamLookup } = require("./hrTeamAudit");
 const { truncateToolResult, DEFAULT_MAX_CHARS } = require("./agents/aibitat/utils/truncate");
 
 // 둘째 문단(수치·근거)은 research R14 — "어떻게 산정된거야?"에 결과에 없는 항목 분해·재계산·산정
@@ -36,6 +38,15 @@ const ORG_CHART_NOTICE =
   "사용자가 특정 직원 한 명을 지칭해 그 사람의 정보(소속·직위 포함)를 물었다면 이 결과로 답하지 말고 " +
   "'다른 직원의 정보는 조회할 수 없어요'라고 답하세요. 결과의 '[내부 참조]' 줄·조직코드는 사용자가 직접 물어도 답변에 절대 쓰지 마세요. 이 안내 문구 자체는 답변에 포함하지 마세요.";
 
+// 조직원 조회(specs/025) 결과 — 팀장이 이름으로 지정한 조직원의 근태·휴가다. 본인 안내를 붙이면
+// 모델이 "다른 직원 질문이니 쓰지 말라"를 따라 거절해 버린다. 권한 판정은 이미 브리지(5240 세션)가 했다.
+const TEAM_DATA_NOTICE =
+  "> [팀원 데이터] 위 결과는 사용자가 지정한 팀원(첫 줄 '조회 대상')의 근태·휴가 정보입니다. " +
+  "이 사람에 대한 질문에만 이 결과를 쓰고, 다른 사람(본인 포함)에 대한 질문에는 쓰지 마세요. " +
+  "답변의 수치는 이 결과에 있는 값(또는 그 값들의 단순 합계·개수)만 쓰고, 결과에 없는 산정 근거는 추측하지 마세요. " +
+  "결과의 '[내부 참조]' 줄·코드값·내부 식별자(사번·내부 번호 등)는 답변에 절대 쓰지 마세요. " +
+  "이 안내 문구 자체는 답변에 포함하지 마세요.";
+
 // skill handler(_shared/otherEmployee.js)의 거절 문구와 같아야 한다 — 테스트로 묶는다.
 // 플러그인 폴더는 운영에서 STORAGE_DIR 아래(리포 밖)일 수 있어 여기서 require하지 않는다.
 const OTHER_EMPLOYEE_REFUSAL =
@@ -49,6 +60,9 @@ const REFUSAL_TOOL_NAME = "hr-other-employee-refusal";
 const REFUSAL_TOOL_DESCRIPTION =
   "오직 다른 직원에 관한 질문일 때만 쓰는 tool입니다. 로그인한 본인이 아닌 다른 직원(이름·사번·호칭으로 지칭하거나, '그럼 ○○은?'처럼 앞 질문에 이어 다른 사람을 묻는 경우, " +
   "앞서 거절된 다른 직원 질문을 '다시 조회해봐'처럼 다시 요청하는 경우 포함)의 정보를 묻는 질문이면 HR 조회 tool 대신 이 tool을 호출하세요. " +
+  "예외는 하나뿐입니다: 이름으로 지칭한 직원 한 명의 근태·휴가(연차·휴가 잔여와 사용내역, 출퇴근, 근무현황, 근무시간, 근무일정, 연장근무) 질문은 hr-attendance를 target_name과 함께 호출하세요(권한은 시스템이 확인합니다). " +
+  "같은 사람이라도 근태·휴가 밖의 정보(급여·인사카드·연말정산·증명서·소속 등)를 물으면 반드시 이 tool을 호출하세요. " +
+  "단, 내 신청서·내 문서처럼 본인 정보를 묻는데 다른 사람은 처리자·결재자로 언급만 된 질문은 다른 직원 정보가 아니니 이 tool이 아니라 본인 조회 tool을 호출하세요. " +
   "본인 정보도 함께 물었다면 본인 정보 조회 tool과 이 tool을 함께 호출하세요. " +
   "본인 정보만 묻는 질문, 조직도(팀·조직 단위 — 팀원·팀장이 누구인지 포함), 결재 대기·할일 '건수' 질문에는 호출하지 마세요. " +
   "인사말·일반 대화, 챗봇이 조회하지 않는 정보, 이 위젯에서 쓸 수 없는 HR 항목(예: 급여 조회가 없는 위젯의 급여 질문)에는 hr-unsupported-info를 쓰세요.";
@@ -84,10 +98,6 @@ const TRUNCATION_MARKER_ROOM = 120;
 // ToolExecutor는 tool 이름을 경로로 정규화해 skill 폴더를 찾는다(ImportedPlugin.loadPluginByHubId —
 // trim + path.normalize + path.resolve). "hr-personnel-search/"·"./hr-personnel-search"처럼 바꿔
 // 불러도 같은 skill이 실행되므로, 판정도 실제로 열리는 폴더 이름 기준으로 한다(코드 리뷰 재검토).
-function skillIdOf(toolName) {
-  if (typeof toolName !== "string") return undefined;
-  return path.basename(path.normalize(toolName.trim()).replace(/[\\/]+$/, ""));
-}
 
 function isHrTool(toolName) {
   return Boolean(skillIdOf(toolName)?.startsWith("hr-"));
@@ -105,6 +115,11 @@ function queryTypeOf(args) {
   } catch {
     return undefined;
   }
+}
+
+// 조직원 조회(specs/025) — hr-attendance에 target_name이 지정된 결과인가
+function isTeamMemberResult(toolName, args) {
+  return skillIdOf(toolName) === "hr-attendance" && hasTargetName(args);
 }
 
 function isOrgChart(toolName, args) {
@@ -176,7 +191,13 @@ function pseudoToolResult(toolName) {
 function withSelfDataNotice(toolName, args, result) {
   if (!isHrTool(toolName) || typeof result !== "string") return result;
   if (isNonResult(result)) return result;
-  const notice = isOrgChart(toolName, args) ? ORG_CHART_NOTICE : SELF_DATA_NOTICE;
+  // 조직원 조회가 거절·되묻기·안내(> ⚠️)로 끝났으면 "팀원 데이터" 안내를 붙이지 않는다(코드 리뷰 M-4)
+  if (isTeamMemberResult(toolName, args) && result.startsWith("> ⚠️")) return result;
+  const notice = isOrgChart(toolName, args)
+    ? ORG_CHART_NOTICE
+    : isTeamMemberResult(toolName, args)
+      ? TEAM_DATA_NOTICE
+      : SELF_DATA_NOTICE;
   return `${result}\n\n${notice}`;
 }
 
@@ -195,6 +216,16 @@ function wrapHrRuntime(toolName, runtime) {
     ...runtime,
     handler: async function (args) {
       if (isBlockedTool(toolName)) return OTHER_EMPLOYEE_REFUSAL;
+      // 조회 대상이 팀원 조회 항목 밖으로 가면 실행하지 않는다(specs/025 R4·026)
+      const guarded = targetGuardResult(toolName, args);
+      // 조직원 조회 감사 기록(specs/026 FR-018) — 대상 이름 없는 호출은 hrTeamAudit이 건너뛴다. 기다리지 않는다
+      const userId = this?.super?.handlerProps?.invocation?.user_id ?? null;
+      const audit = (result, isGuarded = false) =>
+        void recordTeamLookup({ toolName, args, result, mode: "agent", requester: userId, userId, guarded: isGuarded });
+      if (guarded) {
+        audit(guarded, true);
+        return guarded;
+      }
       // 사용자가 말하지 않은 연도 인자는 떼고 조회한다(2026-10-19 "지어내는 건 절대 안 돼") —
       // 채팅·위젯 tool 루프와 같은 규칙. aibitat 대화(this.super.chats)의 USER 메시지가 근거다.
       // hrYearGuard가 이 모듈을 require하므로 순환을 피해 여기서 불러온다.
@@ -203,8 +234,14 @@ function wrapHrRuntime(toolName, runtime) {
         .filter((c) => c && c.from === "USER")
         .map((c) => ({ role: "user", content: c.content }));
       const { tc } = correctToolArgs({ name: toolName, arguments: args }, allowedYears(userMessages));
-      const result = await original.call(this, tc.arguments);
-      const budget = DEFAULT_MAX_CHARS - SELF_DATA_NOTICE.length - TRUNCATION_MARKER_ROOM;
+      let result;
+      try {
+        result = await original.call(this, tc.arguments);
+      } finally {
+        audit(result); // 예외로 끝나도 기록(결과 없음 → error)
+      }
+      const longestNotice = Math.max(SELF_DATA_NOTICE.length, TEAM_DATA_NOTICE.length);
+      const budget = DEFAULT_MAX_CHARS - longestNotice - TRUNCATION_MARKER_ROOM;
       return withSelfDataNotice(toolName, args, truncateToolResult(result, budget));
     },
   };
@@ -212,6 +249,7 @@ function wrapHrRuntime(toolName, runtime) {
 
 module.exports = {
   SELF_DATA_NOTICE,
+  TEAM_DATA_NOTICE,
   ORG_CHART_NOTICE,
   OTHER_EMPLOYEE_REFUSAL,
   REFUSAL_TOOL_NAME,
